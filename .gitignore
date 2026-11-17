@@ -1,6 +1,15 @@
-# Datasets descargados por src/descargar_datasets.ipynb
+# Datasets descargados por notebooks/01_descargar_datasets.ipynb
 /imagenes/dataset_letras/
 /imagenes/dataset_palabras/
+
+# Pesos de modelos (pesan mucho; se regeneran entrenando)
+*.pt
+
+# Cachés que crea YOLO al leer las etiquetas
+*.cache
+
+# Configuración personal del editor
+.vscode/
 
 # Archivos temporales de Python y Jupyter
 __pycache__/
