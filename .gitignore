@@ -1,20 +1,29 @@
-# Datasets descargados por notebooks/01_descargar_datasets.ipynb
+# ─────────────────────────────────────────────────────────────
+# Todo lo de aquí se regenera con los notebooks; no se sube a Git
+# ─────────────────────────────────────────────────────────────
+
+# Datasets de Kaggle  →  notebooks/01_descargar_datasets.ipynb
+# (dataset_palabras/Braille/labels/, labels_original/ y data.yaml
+#  →  02_deteccion_yolo.ipynb, "1. Preparar etiquetas YOLO")
 /imagenes/dataset_letras/
 /imagenes/dataset_palabras/
 
-# Pesos de modelos (pesan mucho; se regeneran entrenando)
+# Entrenamiento de YOLO (pesos, métricas y gráficas)
+#   →  02_deteccion_yolo.ipynb, "2. Entrenar"
+/modelo_yolo/
+
+# Pesos de YOLO sueltos (yolo11n.pt se descarga solo al entrenar en notebooks/)
 *.pt
 
 # Cachés que crea YOLO al leer las etiquetas
 *.cache
 
-# Configuración personal del editor
+# ─────────────────────────────────────────────────────────────
+# Archivos locales del editor y de Python/Jupyter
+# ─────────────────────────────────────────────────────────────
 .vscode/
-
-# Archivos temporales de Python y Jupyter
 __pycache__/
 *.py[cod]
-.pytest_cache/
 .ipynb_checkpoints/
 .venv/
 venv/
