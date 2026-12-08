@@ -46,7 +46,7 @@ La primera vez, sigue estos pasos en orden. Cada notebook explica al principio q
 2. **`07_preparar_dataset.ipynb`**: haz `git pull` y pulsa *Run All*. Aplica las listas del equipo (`duplicados_dataset.txt`, `renumeracion.csv` y `reparto_escenas.csv`) y al final tiene que decir **✅ TODO BIEN**. Quedan 693 fotos: 552 de `train` y 141 de `val`. Borra y vuelve a crear `images/`, `labels/` y `labels_original/`, así que se puede repetir siempre que haga falta.
 3. **`02_deteccion_yolo.ipynb`**: la primera vez, *Run All*. Entrena el modelo (100 épocas) y lo guarda en `modelo_yolo/`. Una vez entrenado, **no vuelvas a ejecutar la celda *Entrenar*** salvo que quieras sustituir el modelo. Para ver resultados o probarlo, basta con ejecutar *Configuración* y las secciones finales.
 4. **`03_lectura_braille.ipynb`**: cambia `INDICE` en *1. Cargar la imagen* (de 0 a 692: es el número del nombre de la foto) y pulsa *Run All*. Muestra paso a paso cómo se lee cada zona y, al final, cada celda en rojo con su letra.
-5. **`04_evaluacion_val.ipynb`**: pulsa *Run All*. Pasa el notebook 03 por las fotos de `train` y cuenta las palabras completas que lee bien (ver *Resultados*).
+5. **`04_evaluacion_val.ipynb`**: pulsa *Run All*. Pasa el notebook 03 por las fotos de `val` (o de `train`, con `PARTE = "train"`) y cuenta las palabras completas que lee bien, separando los fallos de YOLO de los de la lectura (ver *Resultados*).
 
 ### Cómo se hicieron las listas del dataset (notebooks 06 y 08)
 
@@ -79,7 +79,13 @@ El notebook 04 ejecuta las celdas de las secciones 2 a 6 buscándolas por su ide
 
 ## Resultados (notebook 04)
 
-El 04 empareja cada palabra de `labels_original` con la zona de YOLO que más se solapa con ella (al menos un 50 %). Cuenta como acierto si la lectura es exactamente la palabra, en minúsculas y sin el `#` del signo de número. Por defecto (`LIMITE = None`) evalúa todas las fotos de `train`; con un número, solo esas primeras, para probar rápido. Guarda cada palabra con lo leído en `notebooks/evaluacion_train.csv`.
+El 04 empareja cada palabra de `labels_original` con la zona de YOLO que más se solapa con ella (al menos un 50 %). Cuenta como acierto si la lectura es exactamente la palabra, en minúsculas y sin el `#` del signo de número. `PARTE` elige qué fotos evalúa (`"val"`, por defecto, o `"train"`) y `LIMITE` cuántas (`None` = todas; con un número, solo esas primeras, para probar rápido). Da tres cifras, para saber de quién es cada fallo:
+
+- **detección:** % de palabras reales que YOLO encuentra;
+- **lectura:** % de palabras bien leídas de entre las que YOLO encontró;
+- **total:** % de palabras bien leídas de todas (detección × lectura).
+
+Además da la tasa de error de caracteres (CER: letras cambiadas, de más o de menos, entre las letras de la palabra), una tabla de aciertos según la longitud de la palabra y los errores más repetidos. Marca las imágenes que tienen una foto casi igual en `train` (con la huella del notebook 08) y da el acierto con y sin ellas. Guarda cada palabra con lo leído en `notebooks/evaluacion_val.csv` (o `evaluacion_train.csv`).
 
 **Estas cifras son del dataset antiguo** (1992 fotos, antes de quitar las repetidas y de repartir por escenas), medidas el 08-12-2026 con el modelo YOLO actual. Con el dataset nuevo cambian las fotos de cada parte y sus nombres, así que no son comparables: hay que reentrenar YOLO y volver a medir.
 
