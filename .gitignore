@@ -9,10 +9,9 @@
 /imagenes/dataset_palabras/
 
 # Entrenamiento de YOLO (pesos, métricas y gráficas)
-#   →  notebooks/02_deteccion_yolo.ipynb, "1. Entrenar"
-/modelo_yolo/
-# (el modelo anterior, apartado antes de reentrenar)
-/modelo_yolo_viejo/
+#   →  notebooks/02_deteccion_yolo.ipynb, "1. Entrenar" y "4. Pruebas"
+# (modelo_yolo/, el anterior modelo_yolo_viejo/ y las pruebas modelo_yolo_960/, _s/, _aug/...)
+/modelo_yolo*/
 
 # Pesos de YOLO sueltos (yolo11n.pt se descarga solo al entrenar en notebooks/)
 *.pt
