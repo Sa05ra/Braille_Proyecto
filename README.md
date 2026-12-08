@@ -38,7 +38,7 @@ La primera vez, sigue estos pasos en orden. Cada notebook explica al principio q
 |---|---|---|---|
 | 1 | `01_descargar_datasets.ipynb` | Descarga de Kaggle las fotos con Braille a `imagenes/` | Unos minutos |
 | 2 | `07_preparar_dataset.ipynb` | Deja el dataset igual que el del equipo: sin fotos repetidas ni defectuosas, con `train`/`val` repartidos por escenas y con las etiquetas de YOLO | Unos minutos |
-| 3 | `02_deteccion_yolo.ipynb` | Entrena YOLO, muestra sus métricas y lo prueba | ~20–25 min (entrenamiento) |
+| 3 | `02_deteccion_yolo.ipynb` | Entrena YOLO, muestra sus métricas y lo prueba | ~7–10 min (entrenamiento, con GPU) |
 | 4 | `03_lectura_braille.ipynb` | Detecta las zonas con YOLO y traduce el Braille a texto | Segundos |
 | 5 | `04_evaluacion_val.ipynb` | Mide cuántas palabras lee bien el 03 | Unos minutos |
 
@@ -61,13 +61,20 @@ Solo hay que volver a abrirlos para rehacer las listas. En ese caso, sube las li
 
 ### Modelo YOLO actual
 
-**Hay que reentrenarlo con el reparto por escenas** (552 fotos de `train` y 141 de `val`, paso 2) con la sección *1. Entrenar* del notebook 02. Hasta entonces, sus métricas y las del notebook 04 no valen.
+Entrenado el 08-12-2026 con el **reparto por escenas** (552 fotos de `train` y 141 de `val`, paso 2): 100 épocas en unos 7 minutos con una RTX 4060. Sobre las 141 fotos de `val`, en las que ninguna es casi igual a una de `train`:
 
-El de `modelo_yolo/` se entrenó el 08-12-2026 con el reparto anterior: 461 fotos de `train` y 232 de `val`, ya sin repetidas pero **sin repartir por escenas**. Muchas de esas fotos de `val` eran casi iguales a otras de `train`, así que sus métricas salen mejor de lo que son. Además, algunas de las fotos del `val` de ahora estaban en su `train`. Cifras antiguas, solo como referencia:
+| | Precisión | Recall | mAP50 | mAP50-95 |
+|---|---|---|---|---|
+| Última época (100) | 0,776 | 0,552 | 0,572 | 0,307 |
+| `best.pt` (época 86, el que usan el 03 y el 04) | 0,735 | 0,542 | 0,587 | 0,330 |
+
+Desde la época 60–90 la pérdida de `val` deja de bajar mientras la de `train` sigue bajando: el modelo empieza a aprenderse las fotos de entrenamiento.
+
+**Cifras antiguas (infladas, no comparables).** Los modelos anteriores se validaron con fotos casi iguales a otras de `train`, así que sus métricas salían mucho mejor de lo que eran:
 
 | Modelo (antiguo) | Validación | Precisión | Recall | mAP50 | mAP50-95 |
 |---|---|---|---|---|---|
-| 08-12-2026, reparto 461/232 | 232 fotos | 0,947 | 0,888 | 0,919 | 0,629 |
+| 08-12-2026, reparto 461/232 (sin repetidas, sin repartir por escenas) | 232 fotos | 0,947 | 0,888 | 0,919 | 0,629 |
 | 17-11-2026, las 2000 fotos de Kaggle | 400 fotos | 0,990 | 0,983 | 0,992 | 0,809 |
 
 ## Cómo se lee el Braille (notebook 03)
@@ -94,7 +101,27 @@ El 04 empareja cada palabra de `labels_original` con la zona de YOLO que más se
 
 Además da la tasa de error de caracteres (CER: letras cambiadas, de más o de menos, entre las letras de la palabra), una tabla de aciertos según la longitud de la palabra y los errores más repetidos. Marca las imágenes que tienen una foto casi igual en `train` (con la huella del notebook 08) y da el acierto con y sin ellas. Guarda cada palabra con lo leído en `notebooks/evaluacion_val.csv` (o `evaluacion_train.csv`).
 
-**Con el reparto por escenas (552/141) todavía no hay cifras:** hay que reentrenar YOLO (notebook 02) y volver a ejecutar el 04.
+Medidas el 08-12-2026 con el reparto por escenas (552 `train` / 141 `val`) y el modelo YOLO de ese día. La cifra que vale es la de `val`; la de `train` es de fotos que YOLO vio al entrenar.
+
+| Parte | Palabras | Detección (YOLO) | Lectura (de las detectadas) | **Total** | CER total | CER de la lectura |
+|---|---|---|---|---|---|---|
+| `val` (139 fotos) | 384 | 222 (57,8 %) | 93 de 222 (41,9 %) | **93 (24,2 %)** | 60,0 % | 38,3 % |
+| `train` (552 fotos) | 2337 | 2326 (99,5 %) | 1207 de 2326 (51,9 %) | 1207 (51,6 %) | 53,5 % | 53,3 % |
+
+En `val` hay 141 fotos, pero en 2 (`0000591` y `0000635`) la etiqueta de Kaggle tiene el polígono sin la palabra, así que no se evalúan. Ninguna foto de `val` tiene una casi igual en `train`.
+
+Según la longitud de la palabra, en `val`:
+
+| Letras | Palabras | Acertadas | % acierto | % detectadas | CER |
+|---|---|---|---|---|---|
+| 1 | 23 | 0 | 0,0 % | 17,4 % | 100,0 % |
+| 2–3 | 134 | 21 | 15,7 % | 30,6 % | 86,6 % |
+| 4–6 | 143 | 45 | 31,5 % | 84,6 % | 56,5 % |
+| 7 o más | 84 | 27 | 32,1 % | 66,7 % | 48,2 % |
+
+- **De quién es la culpa en `val`:** de los 291 fallos, 162 son de detección (YOLO no encuentra la palabra) y 129 de lectura. Las palabras no detectadas se concentran en 35 fotos (en 20 de ellas YOLO no encuentra ninguna) y son sobre todo palabras cortas.
+- **Lectura:** de las 129 palabras detectadas y mal leídas, 30 fallan por una sola letra.
+- **Margen del recorte:** se probó ampliar cada caja de YOLO un 8 % antes de recortar (`MARGEN = 0.08` en el 03). En `val` acertó 92 palabras, frente a 93 sin margen, así que se dejó `MARGEN = 0`.
 
 Al leer las cifras, ten en cuenta que:
 
@@ -171,4 +198,4 @@ No se suben al repositorio, porque ocupan mucho y se regeneran con los notebooks
 - **`IndexError` al cambiar `INDICE`:** el número está fuera de rango. Con el dataset del equipo va de 0 a 692.
 - **El 04 da cifras distintas a las de *Resultados*:** comprueba que YOLO está reentrenado con el reparto por escenas y que `PARTE` es la misma. Las *Cifras antiguas* son de otro reparto y no se pueden comparar.
 - **El 04 dice `No encuentro estas celdas en …`:** `NOTEBOOK_LECTURA` tiene que ser `"03_lectura_braille.ipynb"`, y en el 03 tienen que seguir existiendo las celdas `recortar`, `binarizar`, `detectar-puntos`, `rejilla` y `celdas-traduccion`.
-- **El ordenador se congela al ejecutar los notebooks:** se ha llenado la RAM. Cada kernel del 03 o del 04 carga PyTorch y YOLO, así que no tengas los dos abiertos a la vez. Medido en un portátil de 16 GB, una pasada del 04 usa entre 1,3 y 2 GB. En Linux puedes abrir VS Code con un tope de memoria, para que, si se llena, solo se cierre el programa y no se congele todo el equipo: `systemd-run --user --scope -p MemoryMax=10G -p MemorySwapMax=2G code .`
+- **El ordenador se congela al ejecutar los notebooks:** se ha llenado la RAM. Cada kernel del 03 o del 04 carga PyTorch y YOLO, así que no tengas los dos abiertos a la vez (ni el del 02 después de entrenar). Medido en un portátil de 16 GB, una pasada del 04 usa unos 2 GB, tanto con `val` como con `train`. Antes del 08-12-2026 el 04 llegaba a 8 GB con `train`: en Jupyter, cada figura del 03 se quedaba guardada hasta acabar la celda, aunque se cerrara. Ahora el 04 ejecuta el 03 con `plt.ioff()` y no pasa. En Linux puedes abrir VS Code con un tope de memoria, para que, si se llena, solo se cierre el programa y no se congele todo el equipo: `systemd-run --user --scope -p MemoryMax=10G -p MemorySwapMax=2G code .`
