@@ -139,6 +139,15 @@ Las fotos de `train` se llaman como en Kaggle, con su parte original delante (`t
 
 Se entrena con la sección *5. Entrenar con el dataset grande* del 02 (`ENTRENAR_GRANDE = True`), igual que *1. Entrenar* (`yolo11n`, 960 px, `batch=8`), y se guarda en `modelo_yolo_grande/`. Tarda unos 40 minutos con una RTX 4060.
 
+**Resultado (08-12-2026): no mejora**, así que `modelo_yolo/` sigue siendo el de 960 px entrenado con el dataset limpio. El entrenamiento tardó 44 minutos. En `val` (las mismas 141 fotos):
+
+| Modelo | Fotos de `train` | Precisión | Recall | mAP50 | mAP50-95 | 04 con TTA | 04 sin TTA |
+|---|---|---|---|---|---|---|---|
+| Actual (`modelo_yolo/`) | 552 | 0,819 | 0,615 | 0,648 | 0,361 | **123 (32,0 %)** | 111 (28,9 %) |
+| Grande (`modelo_yolo_grande/`) | 1692 | 0,809 | 0,643 | 0,665 | 0,370 | **121 (31,5 %)** | 114 (29,7 %) |
+
+Las métricas de YOLO (de `best.pt`) suben un poco y el CER total baja del 51,3 % al 48,7 % (con TTA), pero las palabras enteras bien leídas no cambian. Con TTA mejoran 24 y empeoran 26; sin TTA, mejoran 28 y empeoran 25. Las dos cosas están dentro del ruido de un reentreno (unas 20 en cada sentido). La razón: las 1140 fotos de más son justo las que el 06 había marcado como repetidas de las 552 (la misma foto con otro tamaño o compresión, o casi igual), así que YOLO ve más veces las mismas escenas, pero ninguna nueva.
+
 ## Cómo se lee el Braille (notebook 03)
 
 | Sección | Qué hace |
