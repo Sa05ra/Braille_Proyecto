@@ -11,6 +11,8 @@
 # Entrenamiento de YOLO (pesos, métricas y gráficas)
 #   →  notebooks/02_deteccion_yolo.ipynb, "1. Entrenar"
 /modelo_yolo/
+# (el modelo anterior, apartado antes de reentrenar)
+/modelo_yolo_viejo/
 
 # Pesos de YOLO sueltos (yolo11n.pt se descarga solo al entrenar en notebooks/)
 *.pt
