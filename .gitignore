@@ -3,13 +3,13 @@
 # ─────────────────────────────────────────────────────────────
 
 # Datasets de Kaggle  →  notebooks/01_descargar_datasets.ipynb
-# (dataset_palabras/Braille/labels/, labels_original/ y data.yaml
-#  →  02_deteccion_yolo.ipynb, "1. Preparar etiquetas YOLO")
+# (sin repetidas, repartido por escenas, con labels/ y data.yaml
+#  →  notebooks/02_preparar_dataset.ipynb)
 /imagenes/dataset_letras/
 /imagenes/dataset_palabras/
 
 # Entrenamiento de YOLO (pesos, métricas y gráficas)
-#   →  02_deteccion_yolo.ipynb, "2. Entrenar"
+#   →  notebooks/03_deteccion_yolo.ipynb, "1. Entrenar"
 /modelo_yolo/
 
 # Pesos de YOLO sueltos (yolo11n.pt se descarga solo al entrenar en notebooks/)

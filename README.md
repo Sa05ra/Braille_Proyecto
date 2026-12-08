@@ -34,34 +34,36 @@ Todo el trabajo está en notebooks de Jupyter dentro de `notebooks/`, numerados 
 
 La primera vez, sigue estos pasos en orden. Cada notebook explica al principio qué hace y cómo usarlo.
 
-| Paso | Qué | Qué hace | Tiempo |
+| Paso | Notebook | Qué hace | Tiempo |
 |---|---|---|---|
 | 1 | `01_descargar_datasets.ipynb` | Descarga de Kaggle las fotos con Braille a `imagenes/` | Unos minutos |
-| 2 | Comando de abajo | Quita del dataset las 8 fotos defectuosas | Segundos |
-| 3 | `02_deteccion_yolo.ipynb` | Prepara las etiquetas, entrena YOLO, muestra sus métricas y lo prueba | ~20–25 min (entrenamiento) |
-| 4 | `03_lectura_braille.ipynb` | Detecta las zonas con YOLO y traduce el Braille a texto | Segundos |
-| 5 | `04_evaluacion_val.ipynb` | Mide cuántas palabras lee bien el 03 | ~2 min |
+| 2 | `02_preparar_dataset.ipynb` | Deja el dataset igual que el del equipo: sin fotos repetidas ni defectuosas, con `train`/`val` repartidos por escenas y con las etiquetas de YOLO | Unos minutos |
+| 3 | `03_deteccion_yolo.ipynb` | Entrena YOLO, muestra sus métricas y lo prueba | ~20–25 min (entrenamiento) |
+| 4 | `04_lectura_braille.ipynb` | Detecta las zonas con YOLO y traduce el Braille a texto | Segundos |
+| 5 | `05_evaluacion.ipynb` | Mide cuántas palabras lee bien el 04 | Unos minutos |
 
-1. **`01_descargar_datasets.ipynb`**: pulsa *Run All*. Descarga el dataset de palabras (~350 MB, 2000 fotos), que es el que usan los demás notebooks. El de letras es opcional; el notebook explica cómo descargarlo.
-2. **Quitar las fotos defectuosas.** El equipo quitó 8 fotos defectuosas (`0000114` a `0000121`, todas de `train`). Bórralas tú también, para trabajar con el mismo dataset y que el notebook 04 evalúe las mismas fotos. Desde la carpeta del proyecto:
-   ```bash
-   cd imagenes/dataset_palabras/Braille
-   for n in 0000114 0000115 0000116 0000117 0000118 0000119 0000120 0000121; do
-     rm -f images/*/$n.* labels/*/$n.* labels_original/*/$n.*
-   done
-   find . -name "*.cache" -delete
-   ls images/train | wc -l      # debe dar 1592
-   ```
-   Deben quedar 1992 fotos: 1592 de entrenamiento y 400 de validación. Los notebooks 01 y 02 todavía dicen que esto se hace con `04_limpieza_dataset.ipynb`. Ese notebook ya no existe: este comando borra lo mismo que borraba él.
-3. **`02_deteccion_yolo.ipynb`**: la primera vez, *Run All*. Entrena el modelo (100 épocas) y lo guarda en `modelo_yolo/`. Una vez entrenado, **no vuelvas a ejecutar la celda *Entrenar*** salvo que quieras sustituir el modelo. Para ver resultados o probarlo, basta con ejecutar *Configuración* y las secciones finales.
-4. **`03_lectura_braille.ipynb`**: cambia `INDICE` en *1. Cargar la imagen* (de 0 a 1991, la misma numeración que en el notebook 02) y pulsa *Run All*. Muestra paso a paso cómo se lee cada zona y, al final, cada celda en rojo con su letra.
-5. **`04_evaluacion_val.ipynb`**: pulsa *Run All*. Pasa el notebook 03 por las fotos de `train` y cuenta las palabras completas que lee bien (ver *Resultados*).
+1. **`01_descargar_datasets.ipynb`**: pulsa *Run All*. Descarga el dataset de palabras (~350 MB, 2000 fotos), que es el que usan los demás notebooks. El de letras es opcional (ningún notebook lo usa); el notebook explica cómo descargarlo.
+2. **`02_preparar_dataset.ipynb`**: haz `git pull` y pulsa *Run All*. Aplica las listas del equipo (`duplicados_dataset.txt`, `renumeracion.csv` y `reparto_escenas.csv`) y al final tiene que decir **✅ TODO BIEN**. Quedan 693 fotos: 552 de `train` y 141 de `val`. Borra y vuelve a crear `images/`, `labels/` y `labels_original/`, así que se puede repetir siempre que haga falta.
+3. **`03_deteccion_yolo.ipynb`**: la primera vez, *Run All*. Entrena el modelo (100 épocas) y lo guarda en `modelo_yolo/`. Una vez entrenado, **no vuelvas a ejecutar la celda *Entrenar*** salvo que quieras sustituir el modelo. Para ver resultados o probarlo, basta con ejecutar *Configuración* y las secciones finales.
+4. **`04_lectura_braille.ipynb`**: cambia `INDICE` en *1. Cargar la imagen* (de 0 a 692: es el número del nombre de la foto) y pulsa *Run All*. Muestra paso a paso cómo se lee cada zona y, al final, cada celda en rojo con su letra.
+5. **`05_evaluacion.ipynb`**: pulsa *Run All*. Pasa el notebook 04 por las fotos de `train` y cuenta las palabras completas que lee bien (ver *Resultados*).
+
+### Cómo se hicieron las listas del dataset (notebooks 06 y 07)
+
+El dataset de Kaggle tiene 2000 fotos (1600 de `train` y 400 de `val`), pero muchas están repetidas o son casi iguales (fotogramas seguidos del mismo vídeo, la misma foto con otro tamaño…). Las listas del equipo se hicieron una sola vez con dos notebooks que **no hace falta ejecutar**:
+
+| Notebook | Qué hizo | Listas que creó |
+|---|---|---|
+| `06_duplicados.ipynb` | Quitó 1307 fotos (las repetidas y las 8 defectuosas, `0000114` a `0000121` de `train`) y puso nombres seguidos | `duplicados_dataset.txt`, `renumeracion.csv` |
+| `07_reparto_escenas.ipynb` | Agrupó las fotos en escenas y mandó cada escena entera a `train` o a `val`, para que en validación no haya fotos casi iguales a las de entrenamiento | `reparto_escenas.csv` |
+
+Solo hay que volver a abrirlos para rehacer las listas. En ese caso, sube las listas nuevas a Git y que todo el equipo vuelva a ejecutar el 02.
 
 ### Modelo YOLO actual
 
-Entrenado el 17-11-2026 con las 2000 fotos del dataset, **antes de quitar las 8 defectuosas**. Sobre las 400 imágenes de validación: precisión 0,990 · recall 0,983 · mAP50 0,992 · mAP50-95 0,809. Al reentrenar con el dataset limpio, las métricas pueden cambiar ligeramente.
+Entrenado el 17-11-2026 con las 2000 fotos de Kaggle, **antes de quitar las repetidas y de repartir por escenas**. Sobre las 400 imágenes de validación de entonces: precisión 0,990 · recall 0,983 · mAP50 0,992 · mAP50-95 0,809. Muchas de esas fotos de validación eran casi iguales a otras de entrenamiento, así que las métricas salen mejor de lo que son. **Hay que reentrenarlo con el dataset del paso 2** (notebook 03) para tener cifras fiables.
 
-## Cómo se lee el Braille (notebook 03)
+## Cómo se lee el Braille (notebook 04)
 
 | Sección | Qué hace |
 |---|---|
@@ -73,25 +75,27 @@ Entrenado el 17-11-2026 con las 2000 fotos del dataset, **antes de quitar las 8 
 | 6. Celdas y traducción | Lee la zona con los dos métodos, tal cual y girada 180°, y recupera los puntos dudosos que caen justo en un hueco de la rejilla. Se queda con la lectura con menos celdas desconocidas, signos y espacios. Si aun así sale rara, prueba las otras binarizaciones |
 | 7. Ver las celdas | Dibuja cada celda en rojo con su letra |
 
-El notebook 04 ejecuta las celdas de las secciones 2 a 6 buscándolas por su identificador interno (`recortar`, `binarizar`, `detectar-puntos`, `rejilla`, `celdas-traduccion`). Si cambias el 03, no borres esas celdas ni las sustituyas por otras nuevas.
+El notebook 05 ejecuta las celdas de las secciones 2 a 6 buscándolas por su identificador interno (`recortar`, `binarizar`, `detectar-puntos`, `rejilla`, `celdas-traduccion`). Si cambias el 04, no borres esas celdas ni las sustituyas por otras nuevas.
 
-## Resultados (notebook 04)
+## Resultados (notebook 05)
 
-El 04 empareja cada palabra de `labels_original` con la zona de YOLO que más se solapa con ella (al menos un 50 %). Cuenta como acierto si la lectura es exactamente la palabra, en minúsculas y sin el `#` del signo de número. Por defecto solo evalúa las **300 primeras fotos de `train`** (`LIMITE = 300`). Con `LIMITE = None` las evalúa todas, pero tarda unas cinco veces más. Guarda cada palabra con lo leído en `notebooks/evaluacion_train.csv`.
+El 05 empareja cada palabra de `labels_original` con la zona de YOLO que más se solapa con ella (al menos un 50 %). Cuenta como acierto si la lectura es exactamente la palabra, en minúsculas y sin el `#` del signo de número. Por defecto (`LIMITE = None`) evalúa todas las fotos de `train`; con un número, solo esas primeras, para probar rápido. Guarda cada palabra con lo leído en `notebooks/evaluacion_train.csv`.
 
-| Fotos | Palabras acertadas |
+**Estas cifras son del dataset antiguo** (1992 fotos, antes de quitar las repetidas y de repartir por escenas), medidas el 08-12-2026 con el modelo YOLO actual. Con el dataset nuevo cambian las fotos de cada parte y sus nombres, así que no son comparables: hay que reentrenar YOLO y volver a medir.
+
+| Fotos (dataset antiguo) | Palabras acertadas |
 |---|---|
-| 300 primeras de `train` (lo que mide el 04) | **766 de 1053 (72,7 %)** |
-| 400 de `val` (mismo código, cambiando `train` por `val`) | 880 de 1919 (45,9 %) |
+| 300 primeras de `train` | **766 de 1053 (72,7 %)** |
+| 400 de `val` | 880 de 1919 (45,9 %) |
 
-Medido el 08-12-2026 con el dataset limpio y el modelo YOLO actual. Antes de añadir el método de la rejilla y los puntos dudosos, el 03 acertaba 671 de 1053 (63,7 %) en el 04 y 674 de 1919 (35,1 %) en `val`.
+Antes de añadir el método de la rejilla y los puntos dudosos, la lectura acertaba 671 de 1053 (63,7 %) en esas fotos de `train` y 674 de 1919 (35,1 %) en `val`.
 
 Al leer estas cifras, ten en cuenta que:
 
-- En esas 300 fotos todos los fallos son de lectura: YOLO encuentra todas las palabras.
-- Las 300 primeras fotos de `train` son sobre todo carteles, y muchas son la misma escena repetida, así que no representan bien el resto del dataset: en `val` se acierta bastante menos.
-- Los parámetros del 03 se ajustaron mirando las dos cifras, así que no hay un conjunto de prueba "limpio".
-- El 03 no usa las etiquetas ni una lista de palabras del dataset: solo la imagen.
+- En esas 300 fotos todos los fallos eran de lectura: YOLO encontraba todas las palabras.
+- Las 300 primeras fotos de `train` eran sobre todo carteles, y muchas la misma escena repetida, así que no representaban bien el resto del dataset: en `val` se acertaba bastante menos.
+- Los parámetros de la lectura (notebook 04) se ajustaron mirando las dos cifras, así que no hay un conjunto de prueba "limpio".
+- El 04 no usa las etiquetas ni una lista de palabras del dataset: solo la imagen.
 - Hay dos decisiones a favor de este dataset:
   - una letra sola se lee como letra (en UEB, por ejemplo, una `b` sola significa *but*);
   - la lectura girada 180° solo se elige si es mucho mejor que la derecha, así que una foto que esté de verdad al revés casi siempre se leerá mal.
@@ -102,17 +106,24 @@ Al leer estas cifras, ten en cuenta que:
 Braille_Proyecto/
 ├── README.md
 ├── environment.yml                     librerías del entorno "vision"
-├── imagenes/                           (se crea con el notebook 01, no está en Git)
+├── imagenes/                           (se crea con los notebooks 01 y 02, no está en Git)
 │   ├── dataset_letras/                 letras Braille A–Z, de Kaggle (opcional)
-│   └── dataset_palabras/               fotos de palabras Braille con etiquetas, de Kaggle
-├── modelo_yolo/                        (se crea con el notebook 02, no está en Git)
+│   └── dataset_palabras/Braille/       fotos de palabras Braille: images/, labels/ (YOLO),
+│                                       labels_original/ (de Kaggle, con el texto) y data.yaml
+├── modelo_yolo/                        (se crea con el notebook 03, no está en Git)
 │                                       pesos (weights/best.pt), métricas y gráficas del entrenamiento
 └── notebooks/
     ├── configuracion.py                librerías comunes y rutas del proyecto
     ├── 01_descargar_datasets.ipynb
-    ├── 02_deteccion_yolo.ipynb
-    ├── 03_lectura_braille.ipynb        lectura completa: YOLO + visión clásica
-    └── 04_evaluacion_val.ipynb         palabras acertadas por el 03
+    ├── 02_preparar_dataset.ipynb       aplica las listas del equipo al dataset
+    ├── 03_deteccion_yolo.ipynb         entrena y prueba YOLO
+    ├── 04_lectura_braille.ipynb        lectura completa: YOLO + visión clásica
+    ├── 05_evaluacion.ipynb             palabras acertadas por el 04
+    ├── 06_duplicados.ipynb             (herramienta) crea duplicados_dataset.txt y renumeracion.csv
+    ├── 07_reparto_escenas.ipynb        (herramienta) crea reparto_escenas.csv
+    ├── duplicados_dataset.txt          fotos de Kaggle que se quitan
+    ├── renumeracion.csv                nombres seguidos después de quitarlas (el 02 lo usa para comprobar)
+    └── reparto_escenas.csv             parte (train/val) y nombre final de cada foto
 ```
 
 ### `notebooks/configuracion.py`
@@ -123,10 +134,10 @@ Si cambias una carpeta de sitio, solo hay que tocar este archivo. Después, **re
 
 ### Qué no está en Git
 
-No se suben al repositorio, porque ocupan mucho y se regeneran con los notebooks 01 y 02:
+No se suben al repositorio, porque ocupan mucho y se regeneran con los notebooks 01, 02 y 03:
 - los datasets (`imagenes/`);
 - el modelo entrenado (`modelo_yolo/`);
-- los pesos (`*.pt`);
+- los pesos (`*.pt`; `notebooks/yolo11n.pt` lo descarga YOLO solo al entrenar);
 - las cachés de YOLO (`*.cache`).
 
 ## Problemas frecuentes
@@ -134,11 +145,14 @@ No se suben al repositorio, porque ocupan mucho y se regeneran con los notebooks
 - **No aparece el kernel `vision`:** comprueba que el entorno existe (`conda env list`) y recarga VS Code (*Developer: Reload Window*).
 - **`ModuleNotFoundError: No module named 'configuracion'`:** el notebook no se está ejecutando desde `notebooks/`. Ábrelo desde esa carpeta; en VS Code es el comportamiento por defecto.
 - **Kaggle pide iniciar sesión o da error 403:** crea una cuenta en [kaggle.com](https://www.kaggle.com), acepta las condiciones de cada dataset en su página y descarga tu token (*Settings → API → Create New Token*) en `~/.kaggle/kaggle.json`. No guardes el token en el repositorio.
-- **No tengo GPU NVIDIA:** en `02_deteccion_yolo.ipynb`, cambia `device=0` por `device="cpu"` en las celdas *Entrenar* y *Probar el modelo*. El entrenamiento en CPU puede tardar horas. Los notebooks 03 y 04 ya eligen la CPU solos.
+- **El 02 dice `Faltan [...] en la carpeta notebooks/`:** haz `git pull` para tener las tres listas del equipo.
+- **El 02 dice ❌ ALGO NO CUADRA:** no toques nada y avisa al grupo. Comprueba antes que tienes las listas al día (`git pull`).
+- **No tengo GPU NVIDIA:** en `03_deteccion_yolo.ipynb`, cambia `device=0` por `device="cpu"` en las celdas *Entrenar* y *Probar el modelo*. El entrenamiento en CPU puede tardar horas. Los notebooks 04 y 05 ya eligen la CPU solos.
+- **El 03 no encuentra `data.yaml`:** falta preparar el dataset. Ejecuta el notebook 02.
 - **El entrenamiento se queda parado al empezar:** en la celda *Entrenar*, cambia `workers=2` por `workers=0`.
 - **`CUDA out of memory` al entrenar:** baja `batch=16` a `batch=8`.
-- **`FileNotFoundError` con `best.pt` o `results.csv`:** el modelo aún no está entrenado. Ejecuta la sección *2. Entrenar* del notebook 02.
-- **`IndexError` al cambiar `INDICE`:** el número está fuera de rango. Con el dataset limpio va de 0 a 1991.
-- **El 04 da cifras distintas a las de *Resultados*:** comprueba que has quitado las 8 fotos defectuosas (paso 2 de la puesta en marcha). Están entre las 300 primeras de `train`, así que sin quitarlas el 04 evalúa otras fotos.
-- **El 04 dice `No encuentro estas celdas en …`:** `NOTEBOOK_03` tiene que ser `"03_lectura_braille.ipynb"`, y en el 03 tienen que seguir existiendo las celdas `recortar`, `binarizar`, `detectar-puntos`, `rejilla` y `celdas-traduccion`.
-- **El ordenador se congela al ejecutar los notebooks:** se ha llenado la RAM. Cada kernel del 03 o del 04 carga PyTorch y YOLO, así que no tengas los dos abiertos a la vez. Medido en un portátil de 16 GB, una pasada del 04 usa entre 1,3 y 2 GB. En Linux puedes abrir VS Code con un tope de memoria, para que, si se llena, solo se cierre el programa y no se congele todo el equipo: `systemd-run --user --scope -p MemoryMax=10G -p MemorySwapMax=2G code .`
+- **`FileNotFoundError` con `best.pt` o `results.csv`:** el modelo aún no está entrenado. Ejecuta la sección *1. Entrenar* del notebook 03.
+- **`IndexError` al cambiar `INDICE`:** el número está fuera de rango. Con el dataset del equipo va de 0 a 692.
+- **El 05 da cifras distintas a las de *Resultados*:** es lo esperado con el dataset nuevo; las de *Resultados* son del dataset antiguo.
+- **El 05 dice `No encuentro estas celdas en …`:** `NOTEBOOK_LECTURA` tiene que ser `"04_lectura_braille.ipynb"`, y en el 04 tienen que seguir existiendo las celdas `recortar`, `binarizar`, `detectar-puntos`, `rejilla` y `celdas-traduccion`.
+- **El ordenador se congela al ejecutar los notebooks:** se ha llenado la RAM. Cada kernel del 04 o del 05 carga PyTorch y YOLO, así que no tengas los dos abiertos a la vez. Medido en un portátil de 16 GB, una pasada del 05 usa entre 1,3 y 2 GB. En Linux puedes abrir VS Code con un tope de memoria, para que, si se llena, solo se cierre el programa y no se congele todo el equipo: `systemd-run --user --scope -p MemoryMax=10G -p MemorySwapMax=2G code .`
