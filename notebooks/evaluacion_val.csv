@@ -1,0 +1,385 @@
+imagen,palabra,leido,detectada,acierto,letras,errores_letras,cer,gemela_en_train
+0000552.jpg,love,A,True,False,4,4,1.0,False
+0000553.jpg,love,love,True,True,4,0,0.0,False
+0000554.jpg,touch,touch,True,True,5,0,0.0,False
+0000555.jpg,book,book,True,True,4,0,0.0,False
+0000555.jpg,drop,drop,True,True,4,0,0.0,False
+0000556.jpg,toilet,ccc,True,False,6,6,1.0,False
+0000557.jpg,prweek,prweek,True,True,6,0,0.0,False
+0000557.jpg,uk,uk,True,True,2,0,0.0,False
+0000558.jpg,braille,braille,True,True,7,0,0.0,False
+0000558.jpg,name,name,True,True,4,0,0.0,False
+0000558.jpg,generator,gener,True,False,9,4,0.4444444444444444,False
+0000559.jpg,braille,braille,True,True,7,0,0.0,False
+0000559.jpg,cipher,cipher,True,True,6,0,0.0,False
+0000560.jpg,Hope,whq,True,False,4,4,1.0,False
+0000561.jpg,family,family,True,True,6,0,0.0,False
+0000562.jpg,love,k,True,False,4,4,1.0,False
+0000563.jpg,love,k,True,False,4,4,1.0,False
+0000564.jpg,be,(no detectada),False,False,2,2,1.0,False
+0000564.jpg,kind,(no detectada),False,False,4,4,1.0,False
+0000565.jpg,block,block,True,True,5,0,0.0,False
+0000566.jpg,mommy,mommy,True,True,5,0,0.0,False
+0000567.jpg,Love,v,True,False,4,3,0.75,False
+0000568.jpg,campaign,campa,True,False,8,3,0.375,False
+0000569.jpg,rian,qian,True,False,4,1,0.25,False
+0000570.jpg,t,(no detectada),False,False,1,1,1.0,False
+0000570.jpg,t,(no detectada),False,False,1,1,1.0,False
+0000570.jpg,map,(no detectada),False,False,3,3,1.0,False
+0000570.jpg,tap,(no detectada),False,False,3,3,1.0,False
+0000570.jpg,cap,(no detectada),False,False,3,3,1.0,False
+0000570.jpg,rap,(no detectada),False,False,3,3,1.0,False
+0000570.jpg,kap,(no detectada),False,False,3,3,1.0,False
+0000571.jpg,t,(no detectada),False,False,1,1,1.0,False
+0000571.jpg,t,(no detectada),False,False,1,1,1.0,False
+0000571.jpg,t,(no detectada),False,False,1,1,1.0,False
+0000571.jpg,map,(no detectada),False,False,3,3,1.0,False
+0000571.jpg,tap,(no detectada),False,False,3,3,1.0,False
+0000571.jpg,cap,(no detectada),False,False,3,3,1.0,False
+0000571.jpg,rap,(no detectada),False,False,3,3,1.0,False
+0000571.jpg,kap,(no detectada),False,False,3,3,1.0,False
+0000572.jpg,at,(no detectada),False,False,2,2,1.0,False
+0000572.jpg,at,(no detectada),False,False,2,2,1.0,False
+0000572.jpg,t,(no detectada),False,False,1,1,1.0,False
+0000572.jpg,map,(no detectada),False,False,3,3,1.0,False
+0000572.jpg,tap,(no detectada),False,False,3,3,1.0,False
+0000572.jpg,cap,(no detectada),False,False,3,3,1.0,False
+0000572.jpg,rap,(no detectada),False,False,3,3,1.0,False
+0000572.jpg,kap,(no detectada),False,False,3,3,1.0,False
+0000573.jpg,at,(no detectada),False,False,2,2,1.0,False
+0000573.jpg,at,(no detectada),False,False,2,2,1.0,False
+0000573.jpg,t,(no detectada),False,False,1,1,1.0,False
+0000573.jpg,map,(no detectada),False,False,3,3,1.0,False
+0000573.jpg,tap,(no detectada),False,False,3,3,1.0,False
+0000573.jpg,cap,(no detectada),False,False,3,3,1.0,False
+0000573.jpg,rap,(no detectada),False,False,3,3,1.0,False
+0000573.jpg,kap,(no detectada),False,False,3,3,1.0,False
+0000574.jpg,at,(no detectada),False,False,2,2,1.0,False
+0000574.jpg,at,(no detectada),False,False,2,2,1.0,False
+0000574.jpg,t,(no detectada),False,False,1,1,1.0,False
+0000574.jpg,map,(no detectada),False,False,3,3,1.0,False
+0000574.jpg,tap,(no detectada),False,False,3,3,1.0,False
+0000574.jpg,cap,(no detectada),False,False,3,3,1.0,False
+0000574.jpg,rap,(no detectada),False,False,3,3,1.0,False
+0000574.jpg,cap,(no detectada),False,False,3,3,1.0,False
+0000575.jpg,i,b,True,False,1,1,1.0,False
+0000575.jpg,honour,honoul,True,False,6,1,0.16666666666666666,False
+0000575.jpg,the,fa,True,False,3,3,1.0,False
+0000575.jpg,place,place,True,True,5,0,0.0,False
+0000575.jpg,you,(no detectada),False,False,3,3,1.0,False
+0000575.jpg,in,in,True,True,2,0,0.0,False
+0000576.jpg,when,inca,True,False,4,4,1.0,False
+0000576.jpg,you,you,True,True,3,0,0.0,False
+0000576.jpg,are,are,True,True,3,0,0.0,False
+0000576.jpg,in,bb,True,False,2,2,1.0,False
+0000576.jpg,that,sbas,True,False,4,3,0.75,False
+0000576.jpg,place,place,True,True,5,0,0.0,False
+0000576.jpg,in,aa,True,False,2,2,1.0,False
+0000576.jpg,you,ok,True,False,3,2,0.6666666666666666,False
+0000576.jpg,and,aa,True,False,3,2,0.6666666666666666,False
+0000576.jpg,i,c,True,False,1,1,1.0,False
+0000576.jpg,am,aa,True,False,2,1,0.5,False
+0000576.jpg,in,bb,True,False,2,2,1.0,False
+0000576.jpg,that,caa,True,False,4,3,0.75,False
+0000576.jpg,place,pla ,True,False,5,2,0.4,False
+0000576.jpg,in,(no detectada),False,False,2,2,1.0,False
+0000576.jpg,me,(no detectada),False,False,2,2,1.0,False
+0000576.jpg,then,bcdb,True,False,4,4,1.0,False
+0000576.jpg,we,we,True,True,2,0,0.0,False
+0000576.jpg,are,are,True,True,3,0,0.0,False
+0000576.jpg,one,oare,True,False,3,2,0.6666666666666666,False
+0000577.jpg,Assessment,(no detectada),False,False,10,10,1.0,False
+0000577.jpg,of,(no detectada),False,False,2,2,1.0,False
+0000577.jpg,Braille,(no detectada),False,False,7,7,1.0,False
+0000577.jpg,Literacy,Literac,True,False,8,1,0.125,False
+0000577.jpg,Skills,(no detectada),False,False,6,6,1.0,False
+0000578.jpg,Assessment,(no detectada),False,False,10,10,1.0,False
+0000578.jpg,of,(no detectada),False,False,2,2,1.0,False
+0000578.jpg,Braille,(no detectada),False,False,7,7,1.0,False
+0000578.jpg,Literacy,Literacy,True,True,8,0,0.0,False
+0000578.jpg,Skills,(no detectada),False,False,6,6,1.0,False
+0000579.jpg,Assessment,assessment,True,True,10,0,0.0,False
+0000579.jpg,of,of,True,True,2,0,0.0,False
+0000579.jpg,Braille,ofBraille,True,False,7,2,0.2857142857142857,False
+0000579.jpg,Literacy,Litera,True,False,8,2,0.25,False
+0000579.jpg,Skills,(no detectada),False,False,6,6,1.0,False
+0000580.jpg,braille,braille,True,True,7,0,0.0,False
+0000581.jpg,braille,braille,True,True,7,0,0.0,False
+0000582.jpg,braille,braille,True,True,7,0,0.0,False
+0000583.jpg,thank,,True,False,5,5,1.0,False
+0000583.jpg,you,(no detectada),False,False,3,3,1.0,False
+0000584.jpg,love,kove,True,False,4,1,0.25,False
+0000585.jpg,premier,premcr,True,False,7,2,0.2857142857142857,False
+0000585.jpg,del,gl,True,False,3,2,0.6666666666666666,False
+0000586.jpg,molly,aa,True,False,5,5,1.0,False
+0000587.jpg,angel,angel,True,True,5,0,0.0,False
+0000588.jpg,callie,c,True,False,6,5,0.8333333333333334,False
+0000589.jpg,bubba,dca,True,False,5,4,0.8,False
+0000589.jpg,boogie,fhic,True,False,6,5,0.8333333333333334,False
+0000589.jpg,granny,granyfor,True,False,6,4,0.6666666666666666,False
+0000590.jpg,dream,ebeam,True,False,5,2,0.4,False
+0000592.jpg,Noah,ingboah,True,False,4,3,0.75,False
+0000592.jpg,Brighet,incd,True,False,7,6,0.8571428571428571,False
+0000593.jpg,love,loo,True,False,4,2,0.5,False
+0000594.jpg,love,(no detectada),False,False,4,4,1.0,False
+0000595.jpg,love,lea,True,False,4,3,0.75,False
+0000596.jpg,baby,c,True,False,4,4,1.0,False
+0000597.jpg,heal,l,True,False,4,3,0.75,False
+0000598.jpg,faith,faftg,True,False,5,2,0.4,False
+0000599.jpg,love,ga,True,False,4,4,1.0,False
+0000600.jpg,rooney,hooney,True,False,6,1,0.16666666666666666,False
+0000601.jpg,huk,huk,True,True,3,0,0.0,False
+0000602.jpg,family,family,True,True,6,0,0.0,False
+0000603.jpg,proud,fghsch,True,False,5,6,1.2,False
+0000604.jpg,Amen,Amen,True,True,4,0,0.0,False
+0000605.jpg,olivia,oivia,True,False,6,1,0.16666666666666666,False
+0000605.jpg,olivia,feacccca,True,False,6,7,1.1666666666666667,False
+0000606.jpg,love,"oand,",True,False,4,5,1.25,False
+0000607.jpg,focus,iocal,True,False,5,3,0.6,False
+0000607.jpg,breathe,ba,True,False,7,5,0.7142857142857143,False
+0000607.jpg,calm,calm,True,True,4,0,0.0,False
+0000608.jpg,love,o,True,False,4,3,0.75,False
+0000609.jpg,read,in,True,False,4,4,1.0,False
+0000610.jpg,read,,True,False,4,4,1.0,False
+0000611.jpg,read,lead,True,False,4,1,0.25,False
+0000612.jpg,imagine,aa,True,False,7,6,0.8571428571428571,False
+0000613.jpg,imagine,ca,True,False,7,6,0.8571428571428571,False
+0000614.jpg,the,xuu,True,False,3,3,1.0,False
+0000614.jpg,days,xccc,True,False,4,4,1.0,False
+0000614.jpg,of,deaha,True,False,2,5,2.5,False
+0000614.jpg,your,jhfccif,True,False,4,7,1.75,False
+0000614.jpg,life.,cash'MStax,True,False,5,10,2.0,False
+0000614.jpg,Jonathan,innathan,True,False,8,2,0.25,False
+0000614.jpg,Swift,Swift,True,True,5,0,0.0,False
+0000614.jpg,May,Mafor,True,False,3,3,1.0,False
+0000614.jpg,you,jjina,True,False,3,5,1.6666666666666667,False
+0000614.jpg,live,forjford,True,False,4,8,2.0,False
+0000614.jpg,all,x x,True,False,3,3,1.0,False
+0000615.jpg,jesus,jesus,True,True,5,0,0.0,False
+0000616.jpg,touch,touch,True,True,5,0,0.0,False
+0000617.jpg,book,book,True,True,4,0,0.0,False
+0000617.jpg,drop,drop,True,True,4,0,0.0,False
+0000618.jpg,prweek,proweek,True,False,6,1,0.16666666666666666,False
+0000618.jpg,uk,uk,True,True,2,0,0.0,False
+0000619.jpg,mommy,mommy,True,True,5,0,0.0,False
+0000620.jpg,One,One,True,True,3,0,0.0,False
+0000620.jpg,joy,joy,True,True,3,0,0.0,False
+0000620.jpg,dispels,dispel,True,False,7,1,0.14285714285714285,False
+0000620.jpg,a,,True,False,1,1,1.0,False
+0000620.jpg,hundres,hundred,True,False,7,1,0.14285714285714285,False
+0000620.jpg,cares.,cares.,True,True,6,0,0.0,False
+0000620.jpg,(oriental,(oriental,True,True,9,0,0.0,False
+0000620.jpg,wisdom),wisdom),True,True,7,0,0.0,False
+0000621.jpg,campaign,campa,True,False,8,3,0.375,False
+0000622.jpg,translation,translatiok,True,False,11,1,0.09090909090909091,False
+0000623.jpg,button,button,True,True,6,0,0.0,False
+0000624.jpg,rian,rian,True,True,4,0,0.0,False
+0000625.jpg,at,(no detectada),False,False,2,2,1.0,False
+0000625.jpg,at,(no detectada),False,False,2,2,1.0,False
+0000625.jpg,t,(no detectada),False,False,1,1,1.0,False
+0000625.jpg,map,(no detectada),False,False,3,3,1.0,False
+0000625.jpg,tap,(no detectada),False,False,3,3,1.0,False
+0000625.jpg,cap,(no detectada),False,False,3,3,1.0,False
+0000625.jpg,rap,(no detectada),False,False,3,3,1.0,False
+0000625.jpg,kap,(no detectada),False,False,3,3,1.0,False
+0000626.jpg,Assessment,(no detectada),False,False,10,10,1.0,False
+0000626.jpg,of,(no detectada),False,False,2,2,1.0,False
+0000626.jpg,Braille,(no detectada),False,False,7,7,1.0,False
+0000626.jpg,Literacy,(no detectada),False,False,8,8,1.0,False
+0000626.jpg,Skills,(no detectada),False,False,6,6,1.0,False
+0000627.jpg,Assessment,(no detectada),False,False,10,10,1.0,False
+0000627.jpg,of,(no detectada),False,False,2,2,1.0,False
+0000627.jpg,Braille,(no detectada),False,False,7,7,1.0,False
+0000627.jpg,Literacy,Literacy,True,True,8,0,0.0,False
+0000627.jpg,Skills,(no detectada),False,False,6,6,1.0,False
+0000628.jpg,Assessment,(no detectada),False,False,10,10,1.0,False
+0000628.jpg,of,(no detectada),False,False,2,2,1.0,False
+0000628.jpg,Braille,(no detectada),False,False,7,7,1.0,False
+0000628.jpg,Literacy,(no detectada),False,False,8,8,1.0,False
+0000628.jpg,Skills,(no detectada),False,False,6,6,1.0,False
+0000629.jpg,Assessment,assessment,True,True,10,0,0.0,False
+0000629.jpg,of,(no detectada),False,False,2,2,1.0,False
+0000629.jpg,Braille,(no detectada),False,False,7,7,1.0,False
+0000629.jpg,Literacy,Literacy,True,True,8,0,0.0,False
+0000629.jpg,Skills,aKst,True,False,6,5,0.8333333333333334,False
+0000630.jpg,Assessment,Assessment,True,True,10,0,0.0,False
+0000630.jpg,of,of,True,True,2,0,0.0,False
+0000630.jpg,Braille,ofBraill,True,False,7,3,0.42857142857142855,False
+0000630.jpg,Literacy,Litera,True,False,8,2,0.25,False
+0000630.jpg,Skills,(no detectada),False,False,6,6,1.0,False
+0000631.jpg,braille,braille,True,True,7,0,0.0,False
+0000632.jpg,braille,braille,True,True,7,0,0.0,False
+0000633.jpg,braille,braille,True,True,7,0,0.0,False
+0000634.jpg,dream,ream,True,False,5,1,0.2,False
+0000636.jpg,love,(no detectada),False,False,4,4,1.0,False
+0000637.jpg,faith,aa,True,False,5,4,0.8,False
+0000638.jpg,Amen,Amen,True,True,4,0,0.0,False
+0000639.jpg,olivia,fcccia,True,False,6,4,0.6666666666666666,False
+0000639.jpg,olivia,ficcca,True,False,6,5,0.8333333333333334,False
+0000640.jpg,Stand,Sta,True,False,5,2,0.4,False
+0000640.jpg,by,by,True,True,2,0,0.0,False
+0000640.jpg,me,me,True,True,2,0,0.0,False
+0000640.jpg,John,John,True,True,4,0,0.0,False
+0000640.jpg,Lennon,Lennom,True,False,6,1,0.16666666666666666,False
+0000641.jpg,read,d,True,False,4,3,0.75,False
+0000642.jpg,imagine,b,True,False,7,7,1.0,False
+0000643.jpg,imagine,c,True,False,7,7,1.0,False
+0000644.jpg,the,(no detectada),False,False,3,3,1.0,False
+0000644.jpg,days,(no detectada),False,False,4,4,1.0,False
+0000644.jpg,of,(no detectada),False,False,2,2,1.0,False
+0000644.jpg,your,your,True,True,4,0,0.0,False
+0000644.jpg,life.,life.,True,True,5,0,0.0,False
+0000644.jpg,Jonathan,Jonathaq,True,False,8,1,0.125,False
+0000644.jpg,Swift,Swift,True,True,5,0,0.0,False
+0000644.jpg,May,May,True,True,3,0,0.0,False
+0000644.jpg,you,fb,True,False,3,3,1.0,False
+0000644.jpg,live,liae,True,False,4,1,0.25,False
+0000644.jpg,all,all,True,True,3,0,0.0,False
+0000645.jpg,take,take,True,True,4,0,0.0,False
+0000645.jpg,care,care,True,True,4,0,0.0,False
+0000646.jpg,accessible,accessible,True,True,10,0,0.0,False
+0000646.jpg,entrance,entranca,True,False,8,1,0.125,False
+0000647.jpg,these,ja,True,False,5,5,1.0,False
+0000648.jpg,love,loven,True,False,4,1,0.25,False
+0000648.jpg,smile,smile,True,True,5,0,0.0,False
+0000648.jpg,peace,feace,True,False,5,1,0.2,False
+0000649.jpg,One,One,True,True,3,0,0.0,False
+0000649.jpg,joy,joble,True,False,3,3,1.0,False
+0000649.jpg,dispels,dispel,True,False,7,1,0.14285714285714285,False
+0000649.jpg,a,,True,False,1,1,1.0,False
+0000649.jpg,hundres,hundred,True,False,7,1,0.14285714285714285,False
+0000649.jpg,cares.,cares.,True,True,6,0,0.0,False
+0000649.jpg,(oriental,(oriental,True,True,9,0,0.0,False
+0000649.jpg,wisdom),wisdom),True,True,7,0,0.0,False
+0000650.jpg,translation,translatiokb,True,False,11,2,0.18181818181818182,False
+0000651.jpg,button,button,True,True,6,0,0.0,False
+0000652.jpg,UMPIRES',c,True,False,8,8,1.0,False
+0000652.jpg,ROOM,Renenen,True,False,4,6,1.5,False
+0000653.jpg,UMPIRES',jgdeh,True,False,8,7,0.875,False
+0000653.jpg,ROOM,Roosh,True,False,4,2,0.5,False
+0000654.jpg,I,(no detectada),False,False,1,1,1.0,False
+0000654.jpg,want,(no detectada),False,False,4,4,1.0,False
+0000654.jpg,to,(no detectada),False,False,2,2,1.0,False
+0000654.jpg,be,(no detectada),False,False,2,2,1.0,False
+0000654.jpg,touched,(no detectada),False,False,7,7,1.0,False
+0000654.jpg,(but,(no detectada),False,False,4,4,1.0,False
+0000654.jpg,ever,(no detectada),False,False,4,4,1.0,False
+0000654.jpg,so,(no detectada),False,False,2,2,1.0,False
+0000654.jpg,gently),(no detectada),False,False,7,7,1.0,False
+0000654.jpg,don't,(no detectada),False,False,5,5,1.0,False
+0000654.jpg,be,(no detectada),False,False,2,2,1.0,False
+0000654.jpg,shy,(no detectada),False,False,3,3,1.0,False
+0000654.jpg,Nola,lbdaingh,True,False,4,7,1.75,False
+0000654.jpg,Go,(no detectada),False,False,2,2,1.0,False
+0000654.jpg,haan,(no detectada),False,False,4,4,1.0,False
+0000654.jpg,on,(no detectada),False,False,2,2,1.0,False
+0000655.jpg,t,(no detectada),False,False,1,1,1.0,False
+0000655.jpg,t,(no detectada),False,False,1,1,1.0,False
+0000655.jpg,tap,(no detectada),False,False,3,3,1.0,False
+0000655.jpg,cap,(no detectada),False,False,3,3,1.0,False
+0000655.jpg,rap,(no detectada),False,False,3,3,1.0,False
+0000655.jpg,ap,(no detectada),False,False,2,2,1.0,False
+0000656.jpg,t,(no detectada),False,False,1,1,1.0,False
+0000656.jpg,t,(no detectada),False,False,1,1,1.0,False
+0000656.jpg,map,(no detectada),False,False,3,3,1.0,False
+0000656.jpg,tap,(no detectada),False,False,3,3,1.0,False
+0000656.jpg,cap,(no detectada),False,False,3,3,1.0,False
+0000656.jpg,rap,(no detectada),False,False,3,3,1.0,False
+0000656.jpg,kap,(no detectada),False,False,3,3,1.0,False
+0000657.jpg,at,(no detectada),False,False,2,2,1.0,False
+0000657.jpg,t,(no detectada),False,False,1,1,1.0,False
+0000657.jpg,t,(no detectada),False,False,1,1,1.0,False
+0000657.jpg,map,(no detectada),False,False,3,3,1.0,False
+0000657.jpg,tap,(no detectada),False,False,3,3,1.0,False
+0000657.jpg,cap,(no detectada),False,False,3,3,1.0,False
+0000657.jpg,rap,(no detectada),False,False,3,3,1.0,False
+0000657.jpg,kap,(no detectada),False,False,3,3,1.0,False
+0000658.jpg,Assessment,ssessment,True,False,10,1,0.1,False
+0000658.jpg,of,(no detectada),False,False,2,2,1.0,False
+0000658.jpg,Braille,(no detectada),False,False,7,7,1.0,False
+0000658.jpg,Literacy,Literacy,True,True,8,0,0.0,False
+0000658.jpg,Skills,(no detectada),False,False,6,6,1.0,False
+0000659.jpg,Assessment,(no detectada),False,False,10,10,1.0,False
+0000659.jpg,of,(no detectada),False,False,2,2,1.0,False
+0000659.jpg,Braille,(no detectada),False,False,7,7,1.0,False
+0000659.jpg,Literacy,(no detectada),False,False,8,8,1.0,False
+0000659.jpg,Skills,(no detectada),False,False,6,6,1.0,False
+0000660.jpg,Assessment,(no detectada),False,False,10,10,1.0,False
+0000660.jpg,of,(no detectada),False,False,2,2,1.0,False
+0000660.jpg,Braille,(no detectada),False,False,7,7,1.0,False
+0000660.jpg,Literacy,(no detectada),False,False,8,8,1.0,False
+0000660.jpg,Skills,(no detectada),False,False,6,6,1.0,False
+0000661.jpg,Assessment,(no detectada),False,False,10,10,1.0,False
+0000661.jpg,of,(no detectada),False,False,2,2,1.0,False
+0000661.jpg,Braille,(no detectada),False,False,7,7,1.0,False
+0000661.jpg,Literacy,Literacy,True,True,8,0,0.0,False
+0000661.jpg,Skills,(no detectada),False,False,6,6,1.0,False
+0000662.jpg,braille,braille,True,True,7,0,0.0,False
+0000663.jpg,monkey,(no detectada),False,False,6,6,1.0,False
+0000664.jpg,love,love,True,True,4,0,0.0,False
+0000665.jpg,able,bps,True,False,4,3,0.75,False
+0000666.jpg,lily,lily,True,True,4,0,0.0,False
+0000667.jpg,Stand,Sta,True,False,5,2,0.4,False
+0000667.jpg,by,by,True,True,2,0,0.0,False
+0000667.jpg,me,me,True,True,2,0,0.0,False
+0000667.jpg,John,John,True,True,4,0,0.0,False
+0000667.jpg,Lennon,Lennom,True,False,6,1,0.16666666666666666,False
+0000668.jpg,read,c,True,False,4,4,1.0,False
+0000669.jpg,the,the,True,True,3,0,0.0,False
+0000669.jpg,days,ays,True,False,4,1,0.25,False
+0000669.jpg,of,(no detectada),False,False,2,2,1.0,False
+0000669.jpg,your,ccccxa,True,False,4,6,1.5,False
+0000669.jpg,life.,lifo,True,False,5,2,0.4,False
+0000669.jpg,Jonathan,Jonathaq,True,False,8,1,0.125,False
+0000669.jpg,Swift,Swift,True,True,5,0,0.0,False
+0000669.jpg,May,jcg,True,False,3,3,1.0,False
+0000669.jpg,you,incena,True,False,3,6,2.0,False
+0000669.jpg,live,gh,True,False,4,4,1.0,False
+0000669.jpg,all,cblelfor,True,False,3,6,2.0,False
+0000670.jpg,joy,joy,True,True,3,0,0.0,False
+0000671.jpg,take,take,True,True,4,0,0.0,False
+0000671.jpg,care,care,True,True,4,0,0.0,False
+0000672.jpg,women,women,True,True,5,0,0.0,False
+0000673.jpg,braille,braille,True,True,7,0,0.0,False
+0000673.jpg,name,name,True,True,4,0,0.0,False
+0000673.jpg,generator,generator,True,True,9,0,0.0,False
+0000674.jpg,rachael,rachael,True,True,7,0,0.0,False
+0000675.jpg,Hope,Hop,True,False,4,1,0.25,False
+0000676.jpg,love,aa,True,False,4,4,1.0,False
+0000677.jpg,UMPIRES',Ukarwheow,True,False,8,7,0.875,False
+0000677.jpg,ROOM,ROOSH,True,False,4,2,0.5,False
+0000678.jpg,at,(no detectada),False,False,2,2,1.0,False
+0000678.jpg,at,(no detectada),False,False,2,2,1.0,False
+0000678.jpg,t,(no detectada),False,False,1,1,1.0,False
+0000678.jpg,map,(no detectada),False,False,3,3,1.0,False
+0000678.jpg,tap,(no detectada),False,False,3,3,1.0,False
+0000678.jpg,cap,(no detectada),False,False,3,3,1.0,False
+0000678.jpg,rap,(no detectada),False,False,3,3,1.0,False
+0000678.jpg,kap,(no detectada),False,False,3,3,1.0,False
+0000679.jpg,at,(no detectada),False,False,2,2,1.0,False
+0000679.jpg,at,(no detectada),False,False,2,2,1.0,False
+0000679.jpg,t,(no detectada),False,False,1,1,1.0,False
+0000679.jpg,t,(no detectada),False,False,1,1,1.0,False
+0000679.jpg,map,(no detectada),False,False,3,3,1.0,False
+0000679.jpg,tap,(no detectada),False,False,3,3,1.0,False
+0000679.jpg,cap,(no detectada),False,False,3,3,1.0,False
+0000679.jpg,rap,(no detectada),False,False,3,3,1.0,False
+0000679.jpg,kap,(no detectada),False,False,3,3,1.0,False
+0000680.jpg,Assessment,(no detectada),False,False,10,10,1.0,False
+0000680.jpg,of,(no detectada),False,False,2,2,1.0,False
+0000680.jpg,Braille,(no detectada),False,False,7,7,1.0,False
+0000680.jpg,Literacy,(no detectada),False,False,8,8,1.0,False
+0000680.jpg,Skills,(no detectada),False,False,6,6,1.0,False
+0000681.jpg,braille,braille,True,True,7,0,0.0,False
+0000682.jpg,braille,braille,True,True,7,0,0.0,False
+0000683.jpg,emily,aa,True,False,5,5,1.0,False
+0000684.jpg,Mt,enmt,True,False,2,2,1.0,False
+0000684.jpg,Success,(no detectada),False,False,7,7,1.0,False
+0000685.jpg,dream,bineac,True,False,5,4,0.8,False
+0000686.jpg,love,love,True,True,4,0,0.0,False
+0000687.jpg,love,c,True,False,4,4,1.0,False
+0000688.jpg,nessie,nessie,True,True,6,0,0.0,False
+0000689.jpg,dream,aa,True,False,5,4,0.8,False
+0000690.jpg,love,in,True,False,4,4,1.0,False
+0000691.jpg,strong,cac,True,False,6,6,1.0,False
+0000692.jpg,igloo,ac,True,False,5,5,1.0,False

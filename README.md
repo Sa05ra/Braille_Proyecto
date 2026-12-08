@@ -1,13 +1,16 @@
 # Proyecto Braille
 
-Lectura de texto Braille en fotos, en dos partes:
+[![Python](https://img.shields.io/badge/Python-3.14-blue.svg)](https://www.python.org/) [![YOLO11](https://img.shields.io/badge/YOLO-11n-orange.svg)](https://docs.ultralytics.com/) [![Jupyter](https://img.shields.io/badge/Jupyter-Notebooks-orange.svg)](https://jupyter.org/)
 
-1. **Detección con YOLO:** una red neuronal (YOLO11n) localiza en la foto las zonas donde hay Braille.
-2. **Lectura con visión clásica:** cada zona se recorta y se binariza, se detectan los puntos en relieve, se colocan en celdas de 2 × 3 y cada celda se traduce a una letra (Braille inglés contraído, UEB). Las celdas se forman con dos métodos y se elige la lectura más normal:
-   - el de Khanam y Usmani (2021), *Optical Braille Recognition using Circular Hough Transform* ([arXiv:2107.00993](https://arxiv.org/abs/2107.00993)), que agrupa los puntos cercanos;
-   - otro que ajusta una rejilla Braille a todos los puntos de la zona a la vez.
+Sistema de lectura de texto Braille a partir de fotografías. Combina **detección de palabras con YOLO11n** y **reconocimiento clásico con visión por computador** para localizar, recortar y traducir las celdas Braille a texto.
 
-Todo el trabajo está en notebooks de Jupyter dentro de `notebooks/`, numerados. El orden en que se usan está en *Puesta en marcha*: 01, 07, 02, 03 y 04 (el 06 y el 08 son herramientas).
+## Tecnologías principales
+
+- **YOLO11n / Ultralytics:** detección de las zonas Braille en las fotografías.
+- **PyTorch y CUDA:** entrenamiento acelerado con GPU NVIDIA.
+- **OpenCV:** binarización, detección de puntos y ajuste de rejillas Braille.
+- **NumPy y Matplotlib:** procesamiento numérico y visualización.
+- **Jupyter Notebooks:** flujo completo reproducible, desde el dataset hasta la evaluación.
 
 ## Requisitos
 
