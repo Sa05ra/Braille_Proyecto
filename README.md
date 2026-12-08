@@ -80,6 +80,32 @@ Desde la época 60–90 la pérdida de `val` deja de bajar mientras la de `train
 | 08-12-2026, reparto 461/232 (sin repetidas, sin repartir por escenas) | 232 fotos | 0,947 | 0,888 | 0,919 | 0,629 |
 | 17-11-2026, las 2000 fotos de Kaggle | 400 fotos | 0,990 | 0,983 | 0,992 | 0,809 |
 
+### Pruebas para mejorar YOLO
+
+El 08-12-2026 se probaron tres entrenamientos con las **mismas fotos** y sin tocar `val` ni la lectura del 03. Cada uno cambia una sola cosa respecto al modelo actual y se guarda en su propia carpeta (sección 4 del 02). Métricas de `best.pt` sobre las 141 fotos de `val`:
+
+| Prueba | Carpeta | Tiempo | Precisión | Recall | mAP50 | mAP50-95 |
+|---|---|---|---|---|---|---|
+| Modelo actual (`yolo11n`, 640 px) | `modelo_yolo/` | 7 min | 0,735 | 0,542 | 0,587 | 0,330 |
+| a) Imagen de 960 px (`batch=8`) | `modelo_yolo_960/` | 15 min | 0,819 | 0,615 | 0,648 | 0,361 |
+| b) Modelo más grande (`yolo11s`) | `modelo_yolo_s/` | 13 min | 0,729 | 0,635 | 0,655 | 0,362 |
+| c) Más aumentos (`scale=0.7`, `mixup=0.1`) | `modelo_yolo_aug/` | 7 min | 0,744 | 0,544 | 0,600 | 0,338 |
+
+Con el 04 en `val` (384 palabras), cambiando solo el modelo:
+
+| Prueba | Detección | Lectura (de las detectadas) | **Total** | CER total | Mejoran / empeoran (frente al actual) |
+|---|---|---|---|---|---|
+| Modelo actual | 222 (57,8 %) | 93 de 222 (41,9 %) | **93 (24,2 %)** | 60,0 % | — |
+| a) 960 px | 241 (62,8 %) | 111 de 241 (46,1 %) | **111 (28,9 %)** | 53,6 % | 41 / 23 |
+| b) `yolo11s` | 243 (63,3 %) | 103 de 243 (42,4 %) | **103 (26,8 %)** | 57,6 % | 32 / 22 |
+| c) Más aumentos | 223 (58,1 %) | 92 de 223 (41,3 %) | **92 (24,0 %)** | 62,4 % | 19 / 20 |
+
+- **Cuánto cambia un reentreno:** la prueba c) casi no cambia el resultado, y aun así 19 palabras mejoran y 20 empeoran. Reentrenar ya mueve unas 20 palabras en cada sentido, sobre todo aquellas en las que la caja corta justo la primera o la última letra ("family" → "mily"). Por eso la mejora de a) (+18) es clara y la de b) (+10), no tanto.
+- **a) 960 px:** las cajas son más precisas (la lectura de las detectadas sube del 41,9 % al 46,1 %) y juntan menos palabras (75 palabras quedan dentro de una caja mayor, frente a 87). Gana sobre todo en las palabras de 7 letras o más (de 27 a 42 acertadas).
+- **b) `yolo11s`:** junta muchas menos palabras (32 dentro de una caja mayor), pero deja más sin ninguna caja (103, frente a 60) y da más cajas sin palabra, así que su precisión es la más baja. Lee peor lo que detecta (CER de la lectura del 39,9 %, frente al 35,2 % de a).
+- **c) Más aumentos:** no mejora.
+- **Confianza de YOLO** (`CONFIANZA` en el 03 y el 04): con 0,15 o 0,10 en vez de 0,25, YOLO encuentra 5 palabras más (227), pero también muchas más zonas sin palabra (140 y 171, frente a 108), y el total no cambia (93). Se deja 0,25.
+
 ## Cómo se lee el Braille (notebook 03)
 
 | Sección | Qué hace |
