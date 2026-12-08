@@ -5,8 +5,9 @@
 # Datasets de Kaggle  →  notebooks/01_descargar_datasets.ipynb
 # (sin repetidas, repartido por escenas, con labels/ y data.yaml
 #  →  notebooks/07_preparar_dataset.ipynb)
-/imagenes/dataset_letras/
-/imagenes/dataset_palabras/
+/imagenes_limpias/
+# Dataset grande, solo para entrenar YOLO  →  notebooks/09_dataset_yolo_grande.ipynb
+/imagenes_yolo/
 
 # Entrenamiento de YOLO (pesos, métricas y gráficas)
 #   →  notebooks/02_deteccion_yolo.ipynb, "1. Entrenar" y "4. Pruebas"
