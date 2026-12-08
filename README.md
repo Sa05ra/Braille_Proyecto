@@ -125,6 +125,15 @@ Según la longitud de la palabra, en `val`:
 - **De quién es la culpa en `val`:** de los 291 fallos, 162 son de detección (YOLO no encuentra la palabra) y 129 de lectura. Las palabras no detectadas se concentran en 35 fotos (en 20 de ellas YOLO no encuentra ninguna) y son sobre todo palabras cortas.
 - **Lectura:** de las 129 palabras detectadas y mal leídas, 30 fallan por una sola letra.
 - **Margen del recorte:** se probó ampliar cada caja de YOLO un 8 % antes de recortar (`MARGEN = 0.08` en el 03). En `val` acertó 92 palabras, frente a 93 sin margen, así que se dejó `MARGEN = 0`.
+- **Margen solo a los lados:** YOLO a veces corta la primera o la última celda (en `train/0000002`, "blindside" se lee "blindsid"). Se probó alargar cada caja por la izquierda y por la derecha una parte de su altura (`MARGEN_X`), sin cambiar nada más:
+
+  | `MARGEN_X` | `val`: acertadas | mejoran / empeoran | `train`: acertadas | mejoran / empeoran |
+  |---|---|---|---|---|
+  | 0 | 93 de 384 | — | 1207 de 2337 | — |
+  | 0,3 | 92 | 8 / 9 | 1186 | 42 / 63 |
+  | 0,6 | 79 | 10 / 24 | 1128 | 36 / 115 |
+
+  Recupera pocas celdas cortadas: de las 18 palabras de `val` a las que solo les faltan letras de un extremo, arregla 1 (0,3) o 3 (0,6). "blindside" solo se arregla con 0,6. Y estropea más palabras de las que arregla, sobre todo porque se cuelan puntos de la palabra de al lado: con 0,6, en 17 de las 23 palabras horizontales de `val` que empeoran hay otra palabra en la misma línea a menos de ese margen. Además, como el margen depende de la altura, las palabras verticales dejan de girarse. No mejora en `val`, así que no se usa.
 
 Al leer las cifras, ten en cuenta que:
 
