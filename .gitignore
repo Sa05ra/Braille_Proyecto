@@ -18,6 +18,10 @@
 # Cachés que crea YOLO al leer las etiquetas
 *.cache
 
+# Listas viejas que aparta el notebook 06 ("Empezar de cero") y archivos comprimidos
+notebooks/*_VIEJO.*
+*.zip
+
 # ─────────────────────────────────────────────────────────────
 # Archivos locales del editor y de Python/Jupyter
 # ─────────────────────────────────────────────────────────────

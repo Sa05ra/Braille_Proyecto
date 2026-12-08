@@ -61,7 +61,14 @@ Solo hay que volver a abrirlos para rehacer las listas. En ese caso, sube las li
 
 ### Modelo YOLO actual
 
-Entrenado el 17-11-2026 con las 2000 fotos de Kaggle, **antes de quitar las repetidas y de repartir por escenas**. Sobre las 400 imágenes de validación de entonces: precisión 0,990 · recall 0,983 · mAP50 0,992 · mAP50-95 0,809. Muchas de esas fotos de validación eran casi iguales a otras de entrenamiento, así que las métricas salen mejor de lo que son. **Hay que reentrenarlo con el dataset del paso 2** (notebook 02) para tener cifras fiables.
+**Hay que reentrenarlo con el reparto por escenas** (552 fotos de `train` y 141 de `val`, paso 2) con la sección *1. Entrenar* del notebook 02. Hasta entonces, sus métricas y las del notebook 04 no valen.
+
+El de `modelo_yolo/` se entrenó el 08-12-2026 con el reparto anterior: 461 fotos de `train` y 232 de `val`, ya sin repetidas pero **sin repartir por escenas**. Muchas de esas fotos de `val` eran casi iguales a otras de `train`, así que sus métricas salen mejor de lo que son. Además, algunas de las fotos del `val` de ahora estaban en su `train`. Cifras antiguas, solo como referencia:
+
+| Modelo (antiguo) | Validación | Precisión | Recall | mAP50 | mAP50-95 |
+|---|---|---|---|---|---|
+| 08-12-2026, reparto 461/232 | 232 fotos | 0,947 | 0,888 | 0,919 | 0,629 |
+| 17-11-2026, las 2000 fotos de Kaggle | 400 fotos | 0,990 | 0,983 | 0,992 | 0,809 |
 
 ## Cómo se lee el Braille (notebook 03)
 
@@ -87,24 +94,26 @@ El 04 empareja cada palabra de `labels_original` con la zona de YOLO que más se
 
 Además da la tasa de error de caracteres (CER: letras cambiadas, de más o de menos, entre las letras de la palabra), una tabla de aciertos según la longitud de la palabra y los errores más repetidos. Marca las imágenes que tienen una foto casi igual en `train` (con la huella del notebook 08) y da el acierto con y sin ellas. Guarda cada palabra con lo leído en `notebooks/evaluacion_val.csv` (o `evaluacion_train.csv`).
 
-**Estas cifras son del dataset antiguo** (1992 fotos, antes de quitar las repetidas y de repartir por escenas), medidas el 08-12-2026 con el modelo YOLO actual. Con el dataset nuevo cambian las fotos de cada parte y sus nombres, así que no son comparables: hay que reentrenar YOLO y volver a medir.
+**Con el reparto por escenas (552/141) todavía no hay cifras:** hay que reentrenar YOLO (notebook 02) y volver a ejecutar el 04.
 
-| Fotos (dataset antiguo) | Palabras acertadas |
-|---|---|
-| 300 primeras de `train` | **766 de 1053 (72,7 %)** |
-| 400 de `val` | 880 de 1919 (45,9 %) |
+Al leer las cifras, ten en cuenta que:
 
-Antes de añadir el método de la rejilla y los puntos dudosos, la lectura acertaba 671 de 1053 (63,7 %) en esas fotos de `train` y 674 de 1919 (35,1 %) en `val`.
-
-Al leer estas cifras, ten en cuenta que:
-
-- En esas 300 fotos todos los fallos eran de lectura: YOLO encontraba todas las palabras.
-- Las 300 primeras fotos de `train` eran sobre todo carteles, y muchas la misma escena repetida, así que no representaban bien el resto del dataset: en `val` se acertaba bastante menos.
-- Los parámetros de la lectura (notebook 03) se ajustaron mirando las dos cifras, así que no hay un conjunto de prueba "limpio".
+- Los parámetros de la lectura (notebook 03) se ajustaron mirando el dataset antiguo (las 300 primeras fotos de `train` y las 400 de `val`), donde también estaban las fotos del `val` de ahora, así que no hay un conjunto de prueba "limpio".
 - El 03 no usa las etiquetas ni una lista de palabras del dataset: solo la imagen.
 - Hay dos decisiones a favor de este dataset:
   - una letra sola se lee como letra (en UEB, por ejemplo, una `b` sola significa *but*);
   - la lectura girada 180° solo se elige si es mucho mejor que la derecha, así que una foto que esté de verdad al revés casi siempre se leerá mal.
+
+### Cifras antiguas (no comparables)
+
+Medidas el 08-12-2026 con el **dataset antiguo** (1992 fotos, antes de quitar las repetidas y de repartir por escenas), con la versión de entonces del 04, que solo daba palabras acertadas y guardaba `evaluacion_train.csv`. Con el dataset de ahora cambian las fotos de cada parte y sus nombres, así que no se pueden comparar.
+
+| Fotos (dataset antiguo) | Palabras acertadas |
+|---|---|
+| 300 primeras de `train` | 766 de 1053 (72,7 %) |
+| 400 de `val` | 880 de 1919 (45,9 %) |
+
+Antes de añadir el método de la rejilla y los puntos dudosos, la lectura acertaba 671 de 1053 (63,7 %) en esas fotos de `train` y 674 de 1919 (35,1 %) en `val`. En esas 300 fotos de `train` todos los fallos eran de lectura (YOLO encontraba todas las palabras), pero eran sobre todo carteles, y muchas la misma escena repetida, así que no representaban bien el resto del dataset.
 
 ## Estructura
 
@@ -144,7 +153,8 @@ No se suben al repositorio, porque ocupan mucho y se regeneran con los notebooks
 - los datasets (`imagenes/`);
 - el modelo entrenado (`modelo_yolo/`);
 - los pesos (`*.pt`; `notebooks/yolo11n.pt` lo descarga YOLO solo al entrenar);
-- las cachés de YOLO (`*.cache`).
+- las cachés de YOLO (`*.cache`);
+- las listas viejas que aparta el 06 (`notebooks/*_VIEJO.*`) y los `.zip`.
 
 ## Problemas frecuentes
 
@@ -159,6 +169,6 @@ No se suben al repositorio, porque ocupan mucho y se regeneran con los notebooks
 - **`CUDA out of memory` al entrenar:** baja `batch=16` a `batch=8`.
 - **`FileNotFoundError` con `best.pt` o `results.csv`:** el modelo aún no está entrenado. Ejecuta la sección *1. Entrenar* del notebook 02.
 - **`IndexError` al cambiar `INDICE`:** el número está fuera de rango. Con el dataset del equipo va de 0 a 692.
-- **El 04 da cifras distintas a las de *Resultados*:** es lo esperado con el dataset nuevo; las de *Resultados* son del dataset antiguo.
+- **El 04 da cifras distintas a las de *Resultados*:** comprueba que YOLO está reentrenado con el reparto por escenas y que `PARTE` es la misma. Las *Cifras antiguas* son de otro reparto y no se pueden comparar.
 - **El 04 dice `No encuentro estas celdas en …`:** `NOTEBOOK_LECTURA` tiene que ser `"03_lectura_braille.ipynb"`, y en el 03 tienen que seguir existiendo las celdas `recortar`, `binarizar`, `detectar-puntos`, `rejilla` y `celdas-traduccion`.
 - **El ordenador se congela al ejecutar los notebooks:** se ha llenado la RAM. Cada kernel del 03 o del 04 carga PyTorch y YOLO, así que no tengas los dos abiertos a la vez. Medido en un portátil de 16 GB, una pasada del 04 usa entre 1,3 y 2 GB. En Linux puedes abrir VS Code con un tope de memoria, para que, si se llena, solo se cierre el programa y no se congele todo el equipo: `systemd-run --user --scope -p MemoryMax=10G -p MemorySwapMax=2G code .`
