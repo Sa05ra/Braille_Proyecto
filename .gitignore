@@ -2,16 +2,14 @@
 # Todo lo de aquí se regenera con los notebooks; no se sube a Git
 # ─────────────────────────────────────────────────────────────
 
-# Datasets de Kaggle  →  notebooks/01_descargar_datasets.ipynb
-# (sin repetidas, repartido por escenas, con labels/ y data.yaml
-#  →  notebooks/07_preparar_dataset.ipynb)
+# Las 2000 fotos de Kaggle tal cual, para entrenar YOLO  →  notebooks/01_descargar_datasets.ipynb
+/imagenes_kaggle/
+# Dataset limpio del equipo (sin repetidas, repartido por escenas, con labels/ y data.yaml)
+#   →  notebooks/07_preparar_dataset.ipynb
 /imagenes_limpias/
-# Dataset grande, solo para entrenar YOLO  →  notebooks/09_dataset_yolo_grande.ipynb
-/imagenes_yolo/
 
 # Entrenamiento de YOLO (pesos, métricas y gráficas)
-#   →  notebooks/02_deteccion_yolo.ipynb, "1. Entrenar" y "4. Pruebas"
-# (modelo_yolo/, el anterior modelo_yolo_viejo/ y las pruebas modelo_yolo_960/, _s/, _aug/...)
+#   →  notebooks/02_deteccion_yolo.ipynb, "1. Entrenar"
 /modelo_yolo*/
 
 # Pesos de YOLO sueltos (yolo11n.pt se descarga solo al entrenar en notebooks/)
@@ -20,8 +18,7 @@
 # Cachés que crea YOLO al leer las etiquetas
 *.cache
 
-# Listas viejas que aparta el notebook 06 ("Empezar de cero") y archivos comprimidos
-notebooks/*_VIEJO.*
+# Archivos comprimidos
 *.zip
 
 # ─────────────────────────────────────────────────────────────
