@@ -12,6 +12,12 @@
 #   →  notebooks/02_deteccion_yolo.ipynb, "1. Entrenar"
 /modelo_yolo*/
 
+# Entrenamiento de la CRNN (pesos, alfabeto e historial)
+#   →  notebooks/05_red_neuronal_crnn.ipynb, "5. Entrenar"
+/modelo_crnn/
+# Foto de ejemplo que guarda el 06 ("4. Leer cualquier foto")
+notebooks/resultado_braille.png
+
 # Pesos de YOLO sueltos (yolo11n.pt se descarga solo al entrenar en notebooks/)
 *.pt
 

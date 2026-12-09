@@ -2,12 +2,12 @@
 
 [![Python](https://img.shields.io/badge/Python-3.14-blue.svg)](https://www.python.org/) [![YOLO11](https://img.shields.io/badge/YOLO-11n-orange.svg)](https://docs.ultralytics.com/) [![Jupyter](https://img.shields.io/badge/Jupyter-Notebooks-orange.svg)](https://jupyter.org/)
 
-Sistema de lectura de texto Braille a partir de fotografías. Combina **detección de palabras con YOLO11n** y **reconocimiento clásico con visión por computador** para localizar, recortar y traducir las celdas Braille a texto.
+Sistema de lectura de texto Braille a partir de fotografías. Combina **detección de palabras con YOLO11n** y **reconocimiento clásico con visión por computador** para localizar, recortar y traducir las celdas Braille a texto. Como alternativa a la visión clásica, una **red neuronal CRNN** lee cada palabra que encuentra YOLO (sistema híbrido, notebooks 05, 06 y 08).
 
 ## Tecnologías principales
 
 - **YOLO11n / Ultralytics:** detección de las zonas Braille en las fotografías.
-- **PyTorch y CUDA:** entrenamiento acelerado con GPU NVIDIA.
+- **PyTorch y CUDA:** entrenamiento acelerado con GPU NVIDIA (YOLO y la red CRNN: CNN + LSTM bidireccional + CTC).
 - **OpenCV:** binarización, detección de puntos y ajuste de rejillas Braille.
 - **NumPy y Matplotlib:** procesamiento numérico y visualización.
 - **Jupyter Notebooks:** flujo completo reproducible, desde el dataset hasta la evaluación.
@@ -15,7 +15,7 @@ Sistema de lectura de texto Braille a partir de fotografías. Combina **detecci�
 ## Requisitos
 
 - **Linux** (probado en Ubuntu) con **[Miniconda](https://docs.conda.io/en/latest/miniconda.html)** o Anaconda.
-- **GPU NVIDIA con CUDA** para entrenar YOLO (probado con una RTX 4060 de 8 GB). El resto de notebooks usa la GPU si la hay y, si no, la CPU. Sin GPU todo funciona, pero el entrenamiento es muy lento: ver *Problemas frecuentes*.
+- **GPU NVIDIA con CUDA** para entrenar YOLO y la CRNN (probado con una RTX 4060 de 8 GB). El resto de notebooks usa la GPU si la hay y, si no, la CPU. Sin GPU todo funciona, pero el entrenamiento es muy lento: ver *Problemas frecuentes*.
 - **VS Code** con las extensiones **Python** y **Jupyter** (o JupyterLab, ver más abajo).
 - ~1 GB libre en disco y conexión a internet (para descargar los datasets de Kaggle y las librerías).
 
@@ -44,14 +44,20 @@ La primera vez, sigue estos pasos en orden. Cada notebook explica al principio q
 | 3 | `02_deteccion_yolo.ipynb` | Entrena YOLO con `imagenes_kaggle/`, muestra sus métricas y lo prueba | ~20 min (entrenamiento, con GPU) |
 | 4 | `03_lectura_braille.ipynb` | Detecta las zonas con YOLO y traduce el Braille a texto (fotos de `imagenes_limpias/`) | Segundos |
 | 5 | `04_evaluacion_val.ipynb` | Mide cuántas palabras lee bien el 03 en `val` o en `train` de `imagenes_limpias/` | ~1 min (`val`), ~5 min (`train`) |
+| 6 | `05_red_neuronal_crnn.ipynb` | Entrena la red neuronal **CRNN**, que lee el recorte de una palabra, con el `train` limpio y las fotos de Kaggle que no se parecen a `val` | ~14 min (con GPU) |
+| 7 | `06_Hibrido_YOLO_crnn.ipynb` | **Híbrido**: YOLO encuentra las palabras y la CRNN las lee. Lee una foto y evalúa el sistema completo | Segundos |
+| 8 | `08_evaluacion_redes.ipynb` | Mide la CRNN igual que el 04 mide el 03 (con las cajas reales o con las de YOLO) y la compara palabra a palabra con el 04 | Segundos (`val`), ~1 min (`train`) |
 
-Solo hay estos cinco notebooks. Se llaman 01, 02, 03, 04 y 07 porque el 07 es el que el equipo ya conoce para preparar el dataset (*Run All*).
+Los pasos 1 a 5 son la parte de visión clásica, y el 07 se llama así porque es el que el equipo ya conoce para preparar el dataset (*Run All*). Los pasos 6 a 8 son la parte de redes neuronales; su código común está en `notebooks/lector_crnn.py`. No hace falta ejecutarlos para usar el 03 y el 04.
 
 1. **`01_descargar_datasets.ipynb`**: pulsa *Run All*. Descarga el dataset de palabras (~350 MB, 2000 fotos) y lo copia en `imagenes_kaggle/` tal cual: 1600 fotos de `train` y 400 de `val`. La sección *Etiquetas de YOLO y `data.yaml`* convierte las etiquetas de Kaggle (un polígono y el texto de cada palabra) a cajas de YOLO. Tiene que salir `train: 1600 imágenes, 7671 palabras` y `val: 400 imágenes, 1919 palabras`. El dataset de letras es opcional (ningún notebook lo usa); el notebook explica cómo descargarlo. El 01 no escribe nada en `imagenes_limpias/dataset_palabras/`.
 2. **`07_preparar_dataset.ipynb`**: haz `git pull` y pulsa *Run All*. Copia otra vez las fotos de la descarga de Kaggle (no hace falta haber ejecutado el 01), aplica las listas del equipo (`duplicados_dataset.txt`, `renumeracion.csv` y `reparto_escenas.csv`) y al final tiene que decir **✅ TODO BIEN**. Quedan 693 fotos: 552 de `train` y 141 de `val`. También comprueba que ninguna foto de `val` es casi igual a una de `train` y, solo como aviso, enseña las parejas muy parecidas que quedan dentro de `train` o de `val`. Borra y vuelve a crear `images/`, `labels/` y `labels_original/`, así que se puede repetir siempre que haga falta.
 3. **`02_deteccion_yolo.ipynb`**: para entrenar, pon `ENTRENAR = True` en *1. Entrenar* y pulsa *Run All*; después vuelve a ponerlo a `False`. Guarda el modelo en `modelo_yolo/` y sustituye el anterior. Con `ENTRENAR = False`, *Run All* no entrena: solo enseña las métricas, mide `best.pt` en las 400 fotos de `val` de Kaggle y lo prueba con una foto.
 4. **`03_lectura_braille.ipynb`**: cambia `INDICE` en *1. Cargar la imagen* (de 0 a 692: es el número del nombre de la foto) y pulsa *Run All*. Muestra paso a paso cómo se lee cada zona y, al final, cada celda en rojo con su letra.
 5. **`04_evaluacion_val.ipynb`**: pulsa *Run All*. Pasa el notebook 03 por las fotos de `val` (o de `train`, con `PARTE = "train"`) y cuenta las palabras completas que lee bien, separando los fallos de YOLO de los de la lectura (ver *Resultados*).
+6. **`05_red_neuronal_crnn.ipynb`**: pulsa *Run All*. Entrena la CRNN y la guarda en `modelo_crnn/` (sustituye la anterior). Las fotos de Kaggle que añade al `train` las coge de la descarga de Kaggle, como el 07 (si ya está descargada, no descarga nada). Si ya está entrenada y no quieres sustituirla, no ejecutes *5. Entrenar* (el notebook explica qué celdas ejecutar).
+7. **`06_Hibrido_YOLO_crnn.ipynb`**: pulsa *Run All*. Lee la foto `INDICE` con YOLO + CRNN, evalúa el sistema en `PARTE` (`"val"` o `"train"`) y enseña los errores de lectura. En *4. Leer cualquier foto* puedes poner la ruta de una foto tuya.
+8. **`08_evaluacion_redes.ipynb`**: elige `PARTE` y `METODO` (`"hibrido"` o `"cajas_reales"`) y pulsa *Run All*. No entrena nada. Al final compara palabra a palabra con el csv del 04 de la misma parte.
 
 ### Con qué datos se entrena y se evalúa
 
@@ -59,7 +65,8 @@ Solo hay estos cinco notebooks. Se llaman 01, 02, 03, 04 y 07 porque el 07 es el
 |---|---|---|
 | **YOLO** (02) se entrena con | Las 2000 fotos de Kaggle **tal cual**: 1600 de `train` para aprender y 400 de `val` para medir y elegir `best.pt` | `imagenes_kaggle/` (notebook 01) |
 | **La lectura** (03) | No se entrena: es visión clásica. Sus parámetros se ajustaron a mano mirando fotos de este mismo dataset | — |
-| **La evaluación** (04) usa | El dataset limpio del equipo: 552 fotos de `train` y 141 de `val`, sin repetidas y repartidas por escenas | `imagenes_limpias/` (notebook 07) |
+| **La CRNN** (05) se entrena con | Las 552 fotos de `train` del dataset limpio y las 1146 fotos de Kaggle que **no se parecen a ninguna de `val`** (6427 palabras más). Elige la mejor época con `val` | `imagenes_limpias/` y la descarga de Kaggle |
+| **La evaluación** (04, 06 y 08) usa | El dataset limpio del equipo: 552 fotos de `train` y 141 de `val`, sin repetidas y repartidas por escenas | `imagenes_limpias/` (notebook 07) |
 
 ⚠️ Las fotos del dataset limpio salen de esas mismas 2000, así que **YOLO ya las ha visto al entrenar** (o ha visto una casi igual). De las 141 fotos de `val` limpias, 94 están en el `train` de Kaggle y otras 44 tienen allí una foto casi igual (huella del 07, distancia ≤ 0,16): solo 3 son nuevas para YOLO. En `train` pasa lo mismo: 367 de las 552 están en el `train` de Kaggle y 166 de las otras 185 tienen allí una casi igual. Por eso, en el 04 la **detección** sale casi perfecta (100 % en `val`) y no dice cómo iría YOLO con fotos nuevas. La cifra que sí sirve es la de **lectura**: el 03 no ha aprendido nada de estas fotos (aunque sus parámetros se ajustaron mirándolas).
 
@@ -191,6 +198,8 @@ Cada palabra detectada y mal leída se clasificó automáticamente comparando lo
 | `MARGEN = 0.08` | `recortar` | 144 (−1: 10 / 11) | 1190 (−22: 41 / 63) |
 | `LADO = 48` (más resolución) | `recortar` | 138 (−7: 7 / 14) | 1185 (−27: 43 / 70) |
 
+**Decisión (09-12-2026): no se aplica ninguna**; el 03 sigue con los dos métodos (Khanam y rejilla) y sin diccionario.
+
 Ninguna se acerca al 50 % en `val` (harían falta 47 palabras más). La 1 es la más segura: casi no estropea nada y simplifica el 03. La 2 está dentro de lo que se mueve por azar en `train` y hace el 03 unas 3 veces más lento. La 3 cambia una decisión del proyecto (el 03 no usa listas de palabras) y estropea palabras británicas o nombres ("honour" → "honor", "nessie" → "tessie"). Para llegar al 50 % harían falta cambios más grandes, que no se han medido:
 - una detección de puntos que aguante fotos pequeñas y borrosas, por ejemplo un modelo entrenado para encontrar puntos o celdas (no hay etiquetas de puntos: habría que hacerlas);
 - las contracciones de dos celdas del Braille inglés (UEB).
@@ -214,6 +223,78 @@ Medidas el 08-12-2026 con el **dataset antiguo** (1992 fotos, antes de quitar la
 
 Antes de añadir el método de la rejilla y los puntos dudosos, la lectura acertaba 671 de 1053 (63,7 %) en esas fotos de `train` y 674 de 1919 (35,1 %) en `val`. En esas 300 fotos de `train` todos los fallos eran de lectura (YOLO encontraba todas las palabras), pero eran sobre todo carteles, y muchas la misma escena repetida, así que no representaban bien el resto del dataset.
 
+## Red neuronal: CRNN y sistema híbrido (notebooks 05, 06 y 08)
+
+La CRNN lee el recorte de **una palabra**. Una CNN saca las características de la imagen (en gris, 48 × 256 px), una LSTM bidireccional la recorre de izquierda a derecha y la pérdida **CTC** permite entrenar solo con el texto de la palabra, sin saber dónde está cada letra. El código está en `notebooks/lector_crnn.py`. El **híbrido** (06) usa YOLO para encontrar las palabras (con TTA, como el 03) y la CRNN para leerlas.
+
+**Cómo se mide.** El 08 hace con la CRNN lo mismo que el 04 con la visión clásica:
+- usa las mismas fotos de `imagenes_limpias/`;
+- empareja cada palabra real con la caja que más se solapa con ella (IoU ≥ 0,5);
+- normaliza igual: minúsculas, sin espacios en los extremos y sin `#`.
+
+Con `METODO = "cajas_reales"` la CRNN lee las cajas de la etiqueta, que es lo mejor que podría leer con una detección perfecta. Con `"hibrido"` lee las cajas de YOLO.
+
+El 06 da sus cifras de dos formas: exacta (el texto idéntico, la métrica original del notebook) y como el 04. Además, en el 06 cada caja de YOLO solo sirve para una palabra, mientras que en el 04 y el 08 puede servir para varias. Con el YOLO actual eso solo cambia 2 de las 2337 palabras de `train` y ninguna de `val`.
+
+### Mejoras de la CRNN (09-12-2026)
+
+**Diagnóstico.** Con la CRNN tal como llegó, el híbrido acertaba 33 de las 384 palabras de `val` (8,6 %), y con las cajas reales, 32 (8,3 %). YOLO encuentra todas las palabras, así que **el problema era la red, no YOLO**. En `train` acertaba el 61 %: memorizaba sus palabras, pero no sabía leer palabras nuevas, y solo el 48 % de las palabras de `val` aparece en `train`.
+
+Cada mejora se entrenó con el 05 (60 épocas) y se midió con el 08 en `val`. Las cifras son palabras acertadas de 384, calculadas igual que en el 04:
+
+| Prueba | Cajas reales | Híbrido | ¿Se usa? |
+|---|---|---|---|
+| Antes | 32 (8,3 %) | 33 (8,6 %) | — |
+| El mismo 05 otra vez, para ver el ruido | 36 | 34 | — |
+| a) Entrenar en minúsculas y sin `#` | 22 | 19 | Sola, no |
+| b) Más fotos: las de Kaggle que no se parecen a `val` | 120 | 117 | Sí |
+| **a) + b)** | **171** | **164** | **Sí** |
+| c) 100 épocas en vez de 60 | — | — | No se entrenó (ver abajo) |
+| d) Recortar con un 5 % de margen al leer (modelo a + b) | 160 | 149 | No |
+| d) Lo mismo con un 10 % | 129 | 125 | No |
+
+- **Ruido.** El entrenamiento en la GPU no es determinista: con la misma semilla, el resultado cambia unas 3 a 5 palabras de `val`.
+- **b) Más fotos.**
+  - Se añaden al `train` de la CRNN las fotos de Kaggle, tanto de su `train` como de su `val`, cuya huella (la del 07) está a más de 0,16 de **todas** las fotos de `val` del dataset limpio. Se quitan las que ya son exactamente una foto del `train` limpio.
+  - Son 1146 fotos con 6427 palabras: el `train` de la red pasa de 2337 a 8764 palabras. El entrenamiento pasa de 5 a unos 14 minutos.
+  - Ninguna está cerca del límite: la más parecida a `val` está a 0,215. Tampoco traen ninguna palabra nueva. Son las mismas escenas de `train` con otros colores, encuadres o tamaños, y para la red funcionan como aumento de datos.
+  - No es una fuga de `val`: también mejoran las palabras que no aparecen en ninguna foto de entrenamiento, que pasan de 3–6 a 45 aciertos de 201.
+- **a) Minúsculas y sin `#`.**
+  - Sola, empeora. En Braille la mayúscula y el número llevan una celda propia delante, que se ve en la foto. Si se quitan del texto, la red tiene que aprender a no escribir nada para esas celdas y a leer `c` como `3` según la celda anterior, y con tan pocos datos no lo consigue.
+  - Con las fotos de la b), ayuda mucho, porque cada letra deja de repartirse entre mayúscula y minúscula. Mejoran tanto las palabras con mayúscula (de 18 a 40 de 87) como el resto (de 102 a 131 de 297).
+- **c) Más épocas.** Solo tenía sentido si el CER de `val` seguía bajando al final. Con a + b, el mejor CER llega hacia la época 38–40 y después se queda plano, mientras la pérdida de `train` sigue bajando porque la red empieza a memorizar. Por eso no se entrenó.
+- **d) Margen al leer.** Empeora siempre. Al entrenar, la caja se mueve al azar tanto hacia fuera como hacia dentro, así que la red está acostumbrada a la caja exacta. Además, con margen entra fondo, y al reescalar a 48 px de alto los puntos quedan más pequeños.
+
+En el 05 quedan `MINUSCULAS = True` y `MAS_FOTOS_KAGGLE = True` (sección 1). La red no cambia.
+
+### Resultados: visión clásica frente a la CRNN y el híbrido
+
+El modelo final se entrenó con el 05 el 09-12-2026 con a + b: 60 épocas, mejor época la 38, 13 minutos con una RTX 4060. La visión clásica se mide con el 04 y la CRNN con el 08, con la misma normalización. *Antes* es la CRNN tal como llegó.
+
+| `val` (139 fotos, 384 palabras) | Detección | Lectura (de las detectadas) | **Total** |
+|---|---|---|---|
+| Visión clásica (03 + 04) | 384 (100 %) | 145 (37,8 %) | **145 (37,8 %)** |
+| CRNN con las cajas reales, antes | cajas de la etiqueta | 32 (8,3 %) | **32 (8,3 %)** |
+| CRNN con las cajas reales, después | cajas de la etiqueta | 177 (46,1 %) | **177 (46,1 %)** |
+| Híbrido YOLO + CRNN, antes | 384 (100 %) | 33 (8,6 %) | **33 (8,6 %)** |
+| Híbrido YOLO + CRNN, después | 384 (100 %) | 159 (41,4 %) | **159 (41,4 %)** |
+
+| `train` (552 fotos, 2337 palabras) | Detección | Lectura (de las detectadas) | **Total** |
+|---|---|---|---|
+| Visión clásica (03 + 04) | 2327 (99,6 %) | 1212 de 2327 (52,1 %) | **1212 (51,9 %)** |
+| CRNN con las cajas reales, antes | cajas de la etiqueta | 1441 (61,7 %) | **1441 (61,7 %)** |
+| CRNN con las cajas reales, después | cajas de la etiqueta | 2267 (97,0 %) | **2267 (97,0 %)** |
+| Híbrido YOLO + CRNN, antes | 2327 (99,6 %) | 1417 de 2327 (60,9 %) | **1417 (60,6 %)** |
+| Híbrido YOLO + CRNN, después | 2327 (99,6 %) | 2234 de 2327 (96,0 %) | **2234 (95,6 %)** |
+
+Al leer las tablas, ten en cuenta que:
+
+- En `val` el híbrido acierta 159 palabras, 14 más que la visión clásica, pero no llega al 50 %. En la prueba a + b, con el mismo código y otro entrenamiento, acertó 164, así que la ventaja sobre la visión clásica se mantiene.
+- En `train` la comparación no es justa: la CRNN se ha entrenado con esas fotos y con copias suyas de Kaggle, y la visión clásica no aprende nada de ellas.
+- Como pasa con el 03, la CRNN también usa `val` para decidir algo: el 05 se queda con la época de menor CER en `val`. Las cifras de detección salen tan altas porque YOLO había visto casi todas estas fotos (ver *Con qué datos se entrena y se evalúa*).
+- La CRNN es muy sensible al borde de la caja. El 05 y el 06 recortan la caja real 1 píxel más ancha y más alta que el 08, y aciertan 170 y 171 en vez de 177.
+- **Los dos métodos se complementan.** De las 384 palabras de `val`, 101 las aciertan los dos, 44 solo la visión clásica, 58 solo el híbrido y 181 ninguno. Si se supiera elegir bien qué método usar en cada palabra, se llegaría a 203 (52,9 %). Pero no se ha probado ninguna regla para elegir, por ejemplo usar la confianza de la CRNN.
+
 ## Estructura
 
 ```
@@ -228,12 +309,18 @@ Braille_Proyecto/
 │                                       labels_original/ (de Kaggle, con el texto) y data.yaml
 ├── modelo_yolo/                        (se crea con el notebook 02, no está en Git)
 │                                       pesos (weights/best.pt), métricas y gráficas del entrenamiento
+├── modelo_crnn/                        (se crea con el notebook 05, no está en Git)
+│                                       pesos y alfabeto de la CRNN (best.pt) e historial (best.json)
 └── notebooks/
     ├── configuracion.py                librerías comunes y rutas del proyecto
     ├── 01_descargar_datasets.ipynb     descarga Kaggle y prepara imagenes_kaggle/
     ├── 02_deteccion_yolo.ipynb         entrena y prueba YOLO
     ├── 03_lectura_braille.ipynb        lectura completa: YOLO + visión clásica
     ├── 04_evaluacion_val.ipynb         palabras acertadas por el 03
+    ├── 05_red_neuronal_crnn.ipynb      entrena la red CRNN que lee una palabra
+    ├── 06_Hibrido_YOLO_crnn.ipynb      lectura completa: YOLO + CRNN, y su evaluación
+    ├── 08_evaluacion_redes.ipynb       palabras acertadas por la CRNN, como el 04 (escribe evaluacion_redes_*.csv)
+    ├── lector_crnn.py                  código de la CRNN: datos, red, entrenamiento, lectura y evaluación
     ├── 07_preparar_dataset.ipynb       crea imagenes_limpias/ con las listas del equipo (Run All)
     ├── evaluacion_val.csv              cada palabra con lo leído (lo escribe el 04; también evaluacion_train.csv)
     ├── duplicados_dataset.txt          fotos de Kaggle que se quitan
@@ -249,9 +336,10 @@ Si cambias una carpeta de sitio, solo hay que tocar este archivo. Después, **re
 
 ### Qué no está en Git
 
-No se suben al repositorio, porque ocupan mucho y se regeneran con los notebooks 01, 07 y 02:
+No se suben al repositorio, porque ocupan mucho y se regeneran con los notebooks 01, 07, 02 y 05:
 - los datasets (`imagenes_kaggle/` e `imagenes_limpias/`);
-- el modelo entrenado (`modelo_yolo/`, y cualquier otra carpeta `modelo_yolo*/`);
+- los modelos entrenados (`modelo_yolo/`, y cualquier otra carpeta `modelo_yolo*/`, y `modelo_crnn/`);
+- la foto que guarda el 06 (`notebooks/resultado_braille.png`);
 - los pesos (`*.pt`; `notebooks/yolo11n.pt` lo descarga YOLO solo al entrenar);
 - las cachés de YOLO (`*.cache`) y los `.zip`.
 
@@ -268,6 +356,7 @@ No se suben al repositorio, porque ocupan mucho y se regeneran con los notebooks
 - **El entrenamiento se queda parado al empezar:** en la celda *Entrenar*, cambia `workers=2` por `workers=0`.
 - **`CUDA out of memory` al entrenar:** baja `batch=16` a `batch=8`.
 - **`FileNotFoundError` con `best.pt` o `results.csv`:** el modelo aún no está entrenado. En el notebook 02, pon `ENTRENAR = True` y ejecuta *1. Entrenar*.
+- **`FileNotFoundError` con `modelo_crnn/best.pt` en el 06 o el 08:** la CRNN aún no está entrenada. Ejecuta el 05 (*Run All*).
 - **`IndexError` al cambiar `INDICE`:** el número está fuera de rango. Con el dataset del equipo va de 0 a 692.
 - **El 04 da cifras distintas a las de *Resultados*:** comprueba que YOLO está entrenado con `imagenes_kaggle/` (el 02 de ahora), que el dataset limpio da ✅ en el 07 y que `PARTE` es la misma. Las *Cifras antiguas* y el *Historial* son de otros modelos o repartos y no se pueden comparar.
 - **El 04 dice `No encuentro estas celdas en …`:** `NOTEBOOK_LECTURA` tiene que ser `"03_lectura_braille.ipynb"`, y en el 03 tienen que seguir existiendo las celdas `recortar`, `binarizar`, `detectar-puntos`, `rejilla` y `celdas-traduccion`.
