@@ -91,13 +91,15 @@ Una palabra cuenta como acertada si lo leído coincide exactamente con la palabr
 
 | Método | Palabras acertadas |
 |---|---|
-| Visión clásica (03) | **163 (42,4 %)** |
-| Red neuronal CRNN | **≈172 (44,8 %)**: varía unas palabras entre un entrenamiento y otro |
-| Combinación de los dos | **≈195 (≈50 %)** |
+| Visión clásica: YOLO + 03 (notebook 04) | **163 (42,4 %)** |
+| Red neuronal con las cajas reales (notebook 08, `METODO = "cajas_reales"`) | **161 (41,9 %)** |
+| Híbrido: YOLO + red neuronal (notebook 08, `METODO = "hibrido"`) | **144 (37,5 %)** |
+| Límite si en cada palabra se eligiera el método que acierta (clásica o híbrido) | 215 (56,0 %) |
 
-- **Ojo con la cifra de la red:** cambia de un entrenamiento a otro. Con el `modelo_crnn/best.pt` guardado ahora (12-12-2026), el 08 da 161 (41,9 %) leyendo las cajas reales y 144 (37,5 %) con las cajas de YOLO. Si en cada palabra se eligiera el método que acierta, la clásica y el híbrido llegarían como mucho a 215 (56,0 %).
+- Medido el 12-12-2026 con los modelos guardados en `modelo_yolo/` y `modelo_crnn/`. Las cifras de la red cambian unas palabras de un entrenamiento a otro.
+- La última fila no es un sistema que exista: no hay ninguna regla que elija el método en cada palabra. Solo indica cuánto se podría ganar combinando los dos.
 - YOLO encuentra las 384 palabras de `val`, así que todos los fallos son de lectura.
-- Los dos métodos fallan en palabras distintas, por eso juntos aciertan más que cada uno por separado.
+- Los dos métodos fallan en palabras distintas: la clásica y el híbrido aciertan los dos 92 palabras, solo la clásica 71 y solo el híbrido 52.
 - Fallos más comunes:
   - escenas con puntos diminutos y borrosos (por ejemplo, la `t` sobre fondo rojo de `0000570`);
   - puntos de ruido que se cuelan;
