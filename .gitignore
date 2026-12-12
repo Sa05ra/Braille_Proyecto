@@ -8,28 +8,32 @@
 #   →  notebooks/07_preparar_dataset.ipynb
 /imagenes_limpias/
 
-# Entrenamiento de YOLO (pesos, métricas y gráficas)
-#   →  notebooks/02_deteccion_yolo.ipynb, "1. Entrenar"
-/modelo_yolo*/
-
-# Entrenamiento de la CRNN (pesos, alfabeto e historial)
-#   →  notebooks/05_red_neuronal_crnn.ipynb, "5. Entrenar"
-/modelo_crnn/
-# Foto de ejemplo que guarda el 06 ("4. Leer cualquier foto")
-notebooks/resultado_braille.png
-
-# Pesos de YOLO sueltos (yolo11n.pt se descarga solo al entrenar en notebooks/)
+# Modelos entrenados (pesos, métricas, alfabeto e historial)
+#   →  notebooks/02_deteccion_yolo.ipynb (YOLO) y notebooks/05_red_neuronal_crnn.ipynb (CRNN)
+/modelo_*/
 *.pt
 
-# Cachés que crea YOLO al leer las etiquetas
-*.cache
+# Resultados de las evaluaciones  →  notebooks 04 y 08
+notebooks/evaluacion_*.csv
 
-# Archivos comprimidos
+# Fotos de los fallos  →  notebooks/09_ver_fallos.ipynb
+/fallo/
+
+# Imágenes y PDF generados (fotos de ejemplo, gráficas…)
+*.png
+*.jpg
+*.jpeg
+*.pdf
+
+# Cachés que crea YOLO al leer las etiquetas y archivos comprimidos
+*.cache
 *.zip
 
 # ─────────────────────────────────────────────────────────────
-# Archivos locales del editor y de Python/Jupyter
+# Carpetas temporales y archivos locales del editor y de Python/Jupyter
 # ─────────────────────────────────────────────────────────────
+runs/
+tmp/
 .vscode/
 __pycache__/
 *.py[cod]

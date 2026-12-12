@@ -1,28 +1,28 @@
 # -*- coding: utf-8 -*-
 """
-lector_crnn.py  -  Parte de REDES NEURONALES del proyecto Braille
-==================================================================
+lector_crnn.py - Red neuronal que lee palabras Braille (notebooks 05, 06 y 08)
+==============================================================================
 
-Lee PALABRAS braille con una red CRNN (CNN + LSTM bidireccional + pérdida CTC).
+La red es una CRNN, que lee el recorte de UNA palabra y devuelve su texto:
+  - CNN residual con atención de canal (bloques "Squeeze-and-Excitation"): saca las
+    características de la imagen y la convierte en 80 columnas ("instantes") de izquierda a derecha;
+  - LSTM bidireccional: recorre esas columnas en los dos sentidos;
+  - pérdida CTC: permite entrenar solo con el texto de la palabra, sin saber dónde está cada letra.
+Entrada: el recorte en gris, llevado a 48 x 320 píxeles sin deformarlo.
 
-Cómo encaja en el proyecto
---------------------------
-  02_deteccion_yolo.ipynb      YOLO dibuja una caja alrededor de cada palabra braille.
-  05_red_neuronal_crnn.ipynb   (este módulo)  entrena una CRNN que lee el recorte de una palabra.
-  06_Hibrido_YOLO_crnn.ipynb   HÍBRIDO:  YOLO (dónde) + CRNN (qué dice)  ->  texto de la foto.
-
-Datos: el dataset limpio del equipo (imagenes_limpias/, 552 train / 141 val), que crea el notebook 07.
-Las etiquetas originales (polígono + texto de cada palabra) están en `labels_original/`, que
-también crea el 07. Este módulo usa EXACTAMENTE el mismo lector de etiquetas que el 07.
-Para entrenar se añaden además las fotos de Kaggle que no se parecen a ninguna de val
-(`palabras_kaggle_sin_val`); val no cambia.
-
-Está en notebooks/, junto a `configuracion.py`.
+Secciones:
+  1. Leer las etiquetas y las palabras (dataset limpio y fotos de Kaggle que no se parecen a val).
+  2. Preparar un recorte para la red (CLAHE, tamaño, brillo) y el dataset con aumento de datos.
+  3. La red.
+  4. Decodificar la salida (voraz o "beam search"), métricas y entrenamiento.
+  5. Cargar la red y leer recortes (con TTA: tres versiones del contraste).
+  6. Función híbrida: YOLO encuentra las palabras y la CRNN las lee.
+  7. Evaluar el sistema completo (con las cajas reales y con las de YOLO).
 """
 import csv
 import hashlib
 import json
-import random
+import math
 import time
 from pathlib import Path
 
@@ -30,15 +30,17 @@ import cv2 as cv
 import numpy as np
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 from torch.utils.data import DataLoader, Dataset
 
-ALTO, ANCHO = 48, 256        # tamaño de entrada de la red (alto fijo; el ancho se rellena)
-MARGEN = 0.25                # margen (fracción de la caja) que se guarda alrededor de cada palabra
-PASOS = ANCHO // 4           # nº de "instantes" que la CNN entrega a la LSTM (64)
+ALTO, ANCHO = 48, 320        # tamaño de entrada de la red (las palabras largas caben sin comprimirse tanto)
+MARGEN = 0.25                # margen que se guarda alrededor de cada palabra al recortarla para entrenar
+MARGEN_YOLO = 0.08           # al leer, la caja se amplía un 8 % por cada lado para no cortar los puntos del borde
+PASOS = ANCHO // 4           # nº de instantes que la CNN entrega a la LSTM (80)
 
 
 # =============================================================================
-# 1. LECTURA DE ETIQUETAS (idéntica a la de los notebooks 01 y 07)
+# 1. LEER LAS ETIQUETAS Y LAS PALABRAS (el mismo lector de etiquetas que los notebooks 01 y 07)
 # =============================================================================
 def leer_etiqueta(ruta_txt):
     """(polígono, texto) de cada palabra. La primera línea (nº de palabras) se salta sola."""
@@ -60,8 +62,7 @@ def cargar_palabras(base, parte, etiquetas="labels_original"):
     """
     Lista de palabras etiquetadas de `base/images/<parte>` (parte = "train" o "val").
     Las etiquetas (polígono + texto) están en `base/<etiquetas>/<parte>` ("labels" en la descarga de Kaggle).
-    Cada palabra: dict(imagen=Path, caja=(x0, y0, x1, y1), texto=str).
-    Se descartan las vacías y las marcadas como ilegibles ("###").
+    Cada palabra: dict(imagen, caja=(x0, y0, x1, y1), texto). Se descartan las vacías y las ilegibles ("###").
     """
     base = Path(base)
     originales = base / etiquetas / parte
@@ -84,8 +85,8 @@ def cargar_palabras(base, parte, etiquetas="labels_original"):
 
 
 def huella(ruta):
-    """La misma que en los notebooks 04 y 07: gris ecualizado y reducido a 17x16,
-    cada píxel comparado con el de su izquierda (256 bits)."""
+    """Huella de una foto, la misma que en los notebooks 04 y 07: gris ecualizado y reducido
+    a 17x16, cada píxel comparado con el de su izquierda (256 bits)."""
     gris = cv.equalizeHist(cv.imread(str(ruta), cv.IMREAD_GRAYSCALE))
     peq = cv.resize(gris, (17, 16), interpolation=cv.INTER_AREA).astype(int)
     return (peq[:, 1:] > peq[:, :-1]).flatten()
@@ -93,17 +94,19 @@ def huella(ruta):
 
 def palabras_kaggle_sin_val(origen, base, gemela=0.16):
     """
-    MÁS PALABRAS PARA ENTRENAR: las de las fotos de Kaggle (train y val de la descarga; `origen` es su
-    carpeta Braille/, con images/ y las etiquetas originales en labels/) que NO se parecen a ninguna
-    foto de val del dataset limpio `base` (distancia de huella > gemela, como en el notebook 07).
-    Se saltan las que son exactamente una foto del train limpio, que ya está. Val no cambia.
-    Muchas son la misma escena con otros colores o encuadres: para la red son como aumento de datos.
+    Más palabras para entrenar: las de las fotos de Kaggle (`origen`, la carpeta Braille/ de la
+    descarga) que NO se parecen a ninguna foto de val del dataset limpio `base` (distancia de
+    huella > gemela, como en el 07). Se saltan las que son exactamente una foto del train limpio,
+    que ya está. Val no cambia.
     """
     origen, base = Path(origen), Path(base)
+
     def md5(ruta):
         return hashlib.md5(Path(ruta).read_bytes()).hexdigest()
+
     def fotos(carpeta):
         return sorted(r for r in carpeta.iterdir() if r.suffix.lower() in (".jpg", ".jpeg", ".png"))
+
     huellas_val = np.array([huella(r) for r in fotos(base / "images" / "val")])
     ya_en_train = {md5(r) for r in fotos(base / "images" / "train")}
     palabras = []
@@ -121,15 +124,15 @@ def palabras_kaggle_sin_val(origen, base, gemela=0.16):
 
 
 def construir_alfabeto(*listas_de_palabras):
-    """Todos los caracteres que aparecen en las etiquetas (la clase 0 de la red es el 'blanco' de CTC)."""
+    """Todos los caracteres que aparecen en las etiquetas (la clase 0 de la red es el "blanco" de CTC)."""
     return "".join(sorted({c for lista in listas_de_palabras for p in lista for c in p["texto"]}))
 
 
 def extraer_recortes(palabras, margen=MARGEN):
     """
-    Recorta cada palabra UNA vez (con margen) y la deja en RAM en escala de grises.
-    Devuelve (recortes, cajas_en_recorte): la caja nominal de la palabra dentro de cada recorte.
-    Las palabras cuya imagen no se pueda leer quedan como None.
+    Recorta cada palabra UNA vez (con margen) y la deja en memoria, en gris.
+    Devuelve (recortes, cajas): la caja de la palabra dentro de cada recorte. Si una foto no se
+    puede leer, sus palabras quedan como None.
     """
     por_imagen = {}
     for i, p in enumerate(palabras):
@@ -152,18 +155,29 @@ def extraer_recortes(palabras, margen=MARGEN):
 
 
 # =============================================================================
-# 2. PREPARAR UN RECORTE PARA LA RED + DATASET CON AUMENTO DE DATOS
+# 2. PREPARAR UN RECORTE PARA LA RED Y DATASET CON AUMENTO DE DATOS
 # =============================================================================
-def ajustar(gris):
+def realzar_braille(gris):
     """
-    Recorte gris (uint8) -> matriz float32 ALTO x ANCHO.
-    Mantiene la proporción (los puntos siguen siendo redondos), normaliza el brillo
-    y rellena a la derecha con el valor medio (0 tras normalizar).
+    CLAHE (ecualización de histograma por zonas): resalta las sombras y los brillos de los
+    puntos en relieve aunque la luz no sea igual en toda la palabra.
     """
+    clahe = cv.createCLAHE(clipLimit=2.2, tileGridSize=(4, 4))
+    return clahe.apply(gris)
+
+
+def ajustar(gris, aplicar_clahe=True):
+    """
+    Recorte gris (uint8) -> matriz float32 de ALTO x ANCHO.
+    Aplica CLAHE (si aplicar_clahe), mantiene la proporción (los puntos siguen siendo redondos),
+    normaliza el brillo y rellena a la derecha con 0.
+    """
+    if aplicar_clahe:
+        gris = realzar_braille(gris)
     h, w = gris.shape
     nuevo_ancho = max(8, min(ANCHO, int(round(w * ALTO / h))))
     interp = cv.INTER_AREA if h > ALTO else cv.INTER_LINEAR
-    r = cv.resize(gris, (nuevo_ancho, ALTO), interpolation=interp).astype(np.float32) / 255
+    r = cv.resize(gris, (nuevo_ancho, ALTO), interpolation=interp).astype(np.float32) / 255.0
     r = (r - r.mean()) / (r.std() + 1e-5)
     lienzo = np.zeros((ALTO, ANCHO), np.float32)
     lienzo[:, :nuevo_ancho] = r
@@ -171,21 +185,60 @@ def ajustar(gris):
 
 
 def _aumentar(g):
-    """Aumentos fotométricos y geométricos suaves. NUNCA se voltea horizontalmente: un espejo cambia el braille."""
+    """
+    Aumentos de datos para entrenar: cambios suaves de forma, luz y nitidez.
+    NUNCA se voltea la imagen: un espejo cambia el significado del Braille.
+    """
     h, w = g.shape
-    M = cv.getRotationMatrix2D((w / 2, h / 2), np.random.uniform(-4, 4), np.random.uniform(0.95, 1.05))
+
+    # 1. Giro y escala suaves
+    ang = np.random.uniform(-5.0, 5.0)
+    esc = np.random.uniform(0.92, 1.08)
+    M = cv.getRotationMatrix2D((w / 2, h / 2), ang, esc)
     g = cv.warpAffine(g, M, (w, h), borderMode=cv.BORDER_REPLICATE)
-    g = g.astype(np.float32) * np.random.uniform(0.7, 1.3) + np.random.uniform(-25, 25)
-    if np.random.rand() < 0.4:
-        g = cv.GaussianBlur(g, (0, 0), np.random.uniform(0.5, 1.5))
-    g = g + np.random.normal(0, np.random.uniform(0, 6), g.shape)
-    return np.clip(g, 0, 255).astype(np.uint8)
+
+    # 2. Perspectiva leve (como si la cámara estuviera algo inclinada)
+    if np.random.rand() < 0.5 and w >= 16 and h >= 12:
+        dx, dy = w * 0.04, h * 0.06
+        src = np.float32([[0, 0], [w, 0], [w, h], [0, h]])
+        dst = src + np.random.uniform(-1, 1, (4, 2)).astype(np.float32) * np.float32([dx, dy])
+        Mp = cv.getPerspectiveTransform(src, dst)
+        g = cv.warpPerspective(g, Mp, (w, h), borderMode=cv.BORDER_REPLICATE)
+
+    # 3. Gamma: sombras del relieve más duras o más suaves
+    if np.random.rand() < 0.6:
+        gamma = np.random.uniform(0.7, 1.4)
+        g = np.power(np.clip(g.astype(np.float32) / 255.0, 0, 1), gamma) * 255.0
+    else:
+        g = g.astype(np.float32)
+
+    # 4. Contraste y brillo
+    g = g * np.random.uniform(0.75, 1.25) + np.random.uniform(-20, 20)
+
+    # 5. A veces, desenfoque
+    if np.random.rand() < 0.35:
+        g = cv.GaussianBlur(g, (0, 0), np.random.uniform(0.4, 1.2))
+
+    # 6. Ruido gaussiano
+    g = g + np.random.normal(0, np.random.uniform(0, 5), g.shape)
+    g = np.clip(g, 0, 255).astype(np.uint8)
+
+    # 7. A veces se tapa un trozo pequeño (así la LSTM aprende a apoyarse en las letras de al lado)
+    if np.random.rand() < 0.3 and w > 24 and h > 16:
+        cw = int(w * np.random.uniform(0.05, 0.12))
+        ch = int(h * np.random.uniform(0.15, 0.30))
+        cx = np.random.randint(0, max(1, w - cw))
+        cy = np.random.randint(0, max(1, h - ch))
+        g[cy:cy + ch, cx:cx + cw] = int(np.median(g))
+
+    return g
 
 
 class PalabrasDataset(Dataset):
     """
-    Entrenamiento: la caja se desplaza/escala hasta ±12 % (YOLO nunca da la caja exacta)
-    y se aplican aumentos. Validación: caja exacta, sin aumentos.
+    Entrenamiento: cada borde de la caja se mueve al azar (entre un 14 % hacia dentro y un 8 % hacia
+    fuera, o al revés), porque YOLO nunca da la caja exacta, y se aplican aumentos.
+    Validación: la caja con el mismo margen que al leer (MARGEN_YOLO), sin aumentos.
     """
 
     def __init__(self, palabras, recortes, cajas, alfabeto, entrenar):
@@ -202,15 +255,22 @@ class PalabrasDataset(Dataset):
     def __getitem__(self, i):
         r, (x0, y0, x1, y1) = self.recortes[i], self.cajas[i]
         H, W = r.shape
-        x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, W), min(y1, H)
+        w, h = x1 - x0, y1 - y0
+
         if self.entrenar:
-            w, h = x1 - x0, y1 - y0
-            nx0 = int(max(0, round(x0 + np.random.uniform(-0.12, 0.12) * w)))
-            nx1 = int(min(W, round(x1 + np.random.uniform(-0.12, 0.12) * w)))
-            ny0 = int(max(0, round(y0 + np.random.uniform(-0.12, 0.12) * h)))
-            ny1 = int(min(H, round(y1 + np.random.uniform(-0.12, 0.12) * h)))
+            # cajas algo más justas o algo más holgadas, como las de YOLO
+            nx0 = int(max(0, round(x0 + np.random.uniform(-0.14, 0.08) * w)))
+            nx1 = int(min(W, round(x1 + np.random.uniform(-0.08, 0.14) * w)))
+            ny0 = int(max(0, round(y0 + np.random.uniform(-0.14, 0.08) * h)))
+            ny1 = int(min(H, round(y1 + np.random.uniform(-0.08, 0.14) * h)))
             if nx1 - nx0 >= 8 and ny1 - ny0 >= 8:
                 x0, y0, x1, y1 = nx0, ny0, nx1, ny1
+        else:
+            # en validación, el mismo margen que al leer con YOLO
+            mx, my = int(round(w * MARGEN_YOLO)), int(round(h * MARGEN_YOLO))
+            x0, y0 = max(0, x0 - mx), max(0, y0 - my)
+            x1, y1 = min(W, x1 + mx), min(H, y1 + my)
+
         sub = r[y0:y1, x0:x1]
         if self.entrenar:
             sub = _aumentar(sub)
@@ -225,7 +285,7 @@ def _semilla_worker(id_worker):
 
 
 def agrupar(lote):
-    """collate: CTC necesita los objetivos concatenados y sus longitudes."""
+    """Junta un lote: CTC necesita los textos concatenados y la longitud de cada uno."""
     x = torch.stack([b[0] for b in lote])
     objetivos = torch.cat([b[1] for b in lote])
     longitudes = torch.tensor([len(b[1]) for b in lote], dtype=torch.long)
@@ -233,47 +293,181 @@ def agrupar(lote):
 
 
 # =============================================================================
-# 3. LA RED: CRNN
+# 3. LA RED: CNN RESIDUAL CON ATENCIÓN DE CANAL + LSTM BIDIRECCIONAL
 # =============================================================================
+class BloqueSE(nn.Module):
+    """Atención de canal ("Squeeze-and-Excitation"): da más peso a los canales que más ayudan en cada recorte."""
+
+    def __init__(self, canales, reduccion=8):
+        super().__init__()
+        self.fc = nn.Sequential(
+            nn.AdaptiveAvgPool2d(1),
+            nn.Flatten(),
+            nn.Linear(canales, max(canales // reduccion, 8)),
+            nn.ReLU(inplace=True),
+            nn.Linear(max(canales // reduccion, 8), canales),
+            nn.Sigmoid(),
+        )
+
+    def forward(self, x):
+        w = self.fc(x).unsqueeze(-1).unsqueeze(-1)
+        return x * w
+
+
+class BloqueResidual(nn.Module):
+    """Bloque residual (dos convoluciones más un atajo que suma la entrada) con atención de canal."""
+
+    def __init__(self, in_c, out_c):
+        super().__init__()
+        self.conv1 = nn.Conv2d(in_c, out_c, 3, padding=1, bias=False)
+        self.bn1 = nn.BatchNorm2d(out_c)
+        self.conv2 = nn.Conv2d(out_c, out_c, 3, padding=1, bias=False)
+        self.bn2 = nn.BatchNorm2d(out_c)
+        self.se = BloqueSE(out_c)
+        self.atajo = (
+            nn.Sequential(nn.Conv2d(in_c, out_c, 1, bias=False), nn.BatchNorm2d(out_c))
+            if in_c != out_c else nn.Identity()
+        )
+
+    def forward(self, x):
+        out = F.relu(self.bn1(self.conv1(x)), inplace=True)
+        out = self.se(self.bn2(self.conv2(out)))
+        return F.relu(out + self.atajo(x), inplace=True)
+
+
 class CRNN(nn.Module):
     """
-    Entrada  (B, 1, 48, 256)  imagen en gris de una palabra.
-    CNN      reduce el alto 48 -> 3 y el ancho 256 -> 64  (cada columna = un "instante").
-    LSTM bi  lee los 64 instantes de izquierda a derecha y de derecha a izquierda.
-    Salida   (B, 64, n_clases)  logits por instante; CTC los alinea con las letras de la palabra.
+    Entrada  (B, 1, 48, 320): imagen en gris de una palabra (con CLAHE).
+    CNN      reduce el alto de 48 a 3 y el ancho de 320 a 80 (cada columna es un "instante").
+    LSTM     bidireccional de 2 capas (192 por sentido): lee los 80 instantes en los dos sentidos.
+    Salida   (B, 80, n_clases): una puntuación por símbolo (y el blanco de CTC) en cada instante.
     """
 
     def __init__(self, n_clases):
         super().__init__()
-
-        def bloque(i, o):
-            return [nn.Conv2d(i, o, 3, padding=1, bias=False), nn.BatchNorm2d(o), nn.ReLU(inplace=True)]
-
         self.cnn = nn.Sequential(
-            *bloque(1, 32), nn.MaxPool2d(2, 2),                              # 24 x 128
-            *bloque(32, 64), nn.MaxPool2d(2, 2),                             # 12 x 64
-            *bloque(64, 128), *bloque(128, 128), nn.MaxPool2d((2, 1), (2, 1)),   # 6 x 64
-            *bloque(128, 256), *bloque(256, 256), nn.MaxPool2d((2, 1), (2, 1)),  # 3 x 64
+            nn.Conv2d(1, 32, 3, padding=1, bias=False),
+            nn.BatchNorm2d(32),
+            nn.ReLU(inplace=True),
+            BloqueResidual(32, 32),
+            nn.MaxPool2d(2, 2),                               # 24 x 160
+
+            BloqueResidual(32, 64),
+            nn.MaxPool2d(2, 2),                               # 12 x 80
+
+            BloqueResidual(64, 128),
+            BloqueResidual(128, 128),
+            nn.MaxPool2d((2, 1), (2, 1)),                     # 6 x 80
+
+            BloqueResidual(128, 256),
+            BloqueResidual(256, 256),
+            nn.MaxPool2d((2, 1), (2, 1)),                     # 3 x 80
         )
-        self.proyeccion = nn.Linear(256 * (ALTO // 16), 256)
-        self.lstm = nn.LSTM(256, 128, num_layers=2, bidirectional=True, batch_first=True, dropout=0.2)
-        self.drop = nn.Dropout(0.2)
-        self.salida = nn.Linear(256, n_clases)
+        self.proyeccion = nn.Sequential(
+            nn.Linear(256 * (ALTO // 16), 256),
+            nn.LayerNorm(256),
+            nn.ReLU(inplace=True),
+            nn.Dropout(0.15),
+        )
+        self.lstm = nn.LSTM(
+            256, 192, num_layers=2, bidirectional=True, batch_first=True, dropout=0.25
+        )
+        self.drop = nn.Dropout(0.25)
+        self.salida = nn.Linear(384, n_clases)
 
     def forward(self, x):
-        f = self.cnn(x)                                   # B, 256, 3, T
+        f = self.cnn(x)                                       # B, 256, 3, T
         B, C, H, T = f.shape
-        f = f.permute(0, 3, 1, 2).reshape(B, T, C * H)    # B, T, 768
-        f = torch.relu(self.proyeccion(f))
+        f = f.permute(0, 3, 1, 2).reshape(B, T, C * H)        # B, T, 768
+        f = self.proyeccion(f)
         f, _ = self.lstm(f)
-        return self.salida(self.drop(f))                  # B, T, n_clases
+        return self.salida(self.drop(f))                      # B, T, n_clases
 
 
-def decodificar(logits, alfabeto):
+# =============================================================================
+# 4. DECODIFICAR LA SALIDA, MÉTRICAS Y ENTRENAMIENTO
+# =============================================================================
+def _log_sum_exp(a, b):
+    """log(exp(a) + exp(b)) sin desbordarse (para sumar probabilidades en logaritmos)."""
+    if a == -float("inf"):
+        return b
+    if b == -float("inf"):
+        return a
+    m = max(a, b)
+    return m + math.log1p(math.exp(-abs(a - b)))
+
+
+def decodificar_beam(logits, alfabeto, beam_width=10):
     """
-    Decodificación CTC voraz: mejor clase por instante, se juntan repetidas y se quitan los blancos.
-    Devuelve (textos, confianzas); la confianza es la probabilidad media de las letras elegidas.
+    Decodificación CTC con "beam search": en cada instante guarda los `beam_width` textos más
+    probables, en vez de quedarse solo con el símbolo más probable. Reduce los errores de una letra.
     """
+    log_probs = logits.log_softmax(2).cpu().numpy()
+    textos, confianzas = [], []
+    n_clases = log_probs.shape[2]
+
+    for b in range(log_probs.shape[0]):
+        # haz: texto parcial (tupla de índices) -> (log-prob. acabando en blanco, log-prob. acabando en símbolo)
+        haz = {(): (0.0, -float("inf"))}
+        for t in range(log_probs.shape[1]):
+            nuevo_haz = {}
+            lp = log_probs[b, t]
+            # solo los símbolos más probables en este instante, para ir más rápido
+            top_k = np.argsort(lp)[::-1][:min(beam_width + 2, n_clases)]
+
+            for prefijo, (p_b, p_nb) in haz.items():
+                p_total = _log_sum_exp(p_b, p_nb)
+                for c in top_k:
+                    prob_c = float(lp[c])
+                    if c == 0:
+                        nb_p_b, nb_p_nb = nuevo_haz.get(prefijo, (-float("inf"), -float("inf")))
+                        nb_p_b = _log_sum_exp(nb_p_b, p_total + prob_c)
+                        nuevo_haz[prefijo] = (nb_p_b, nb_p_nb)
+                    else:
+                        ultimo = prefijo[-1] if prefijo else None
+                        if c == ultimo:
+                            # la misma letra seguida sin blanco en medio: el texto no cambia
+                            nb_p_b, nb_p_nb = nuevo_haz.get(prefijo, (-float("inf"), -float("inf")))
+                            nb_p_nb = _log_sum_exp(nb_p_nb, p_nb + prob_c)
+                            nuevo_haz[prefijo] = (nb_p_b, nb_p_nb)
+
+                            # la misma letra después de un blanco: es una letra repetida
+                            nuevo_pref = prefijo + (int(c),)
+                            nb_p_b2, nb_p_nb2 = nuevo_haz.get(nuevo_pref, (-float("inf"), -float("inf")))
+                            nb_p_nb2 = _log_sum_exp(nb_p_nb2, p_b + prob_c)
+                            nuevo_haz[nuevo_pref] = (nb_p_b2, nb_p_nb2)
+                        else:
+                            nuevo_pref = prefijo + (int(c),)
+                            nb_p_b, nb_p_nb = nuevo_haz.get(nuevo_pref, (-float("inf"), -float("inf")))
+                            nb_p_nb = _log_sum_exp(nb_p_nb, p_total + prob_c)
+                            nuevo_haz[nuevo_pref] = (nb_p_b, nb_p_nb)
+
+            # se quedan solo los `beam_width` mejores
+            ordenados = sorted(
+                nuevo_haz.items(),
+                key=lambda kv: _log_sum_exp(kv[1][0], kv[1][1]),
+                reverse=True,
+            )
+            haz = dict(ordenados[:beam_width])
+
+        mejor_pref, (p_b, p_nb) = max(
+            haz.items(), key=lambda kv: _log_sum_exp(kv[1][0], kv[1][1])
+        )
+        log_prob_total = _log_sum_exp(p_b, p_nb)
+        # confianza: probabilidad media por letra
+        conf = float(math.exp(log_prob_total / max(len(mejor_pref), 1)))
+        textos.append("".join(alfabeto[k - 1] for k in mejor_pref))
+        confianzas.append(min(max(conf, 0.0), 1.0))
+
+    return textos, confianzas
+
+
+def decodificar(logits, alfabeto, beam_width=10):
+    """Salida de la red -> (textos, confianzas). Con beam_width > 1 usa beam search; si no, la
+    decodificación voraz (el símbolo más probable en cada instante, quitando repetidos y blancos)."""
+    if beam_width and beam_width > 1:
+        return decodificar_beam(logits, alfabeto, beam_width=beam_width)
+
     prob, idx = logits.softmax(2).max(2)
     textos, confianzas = [], []
     for b in range(idx.shape[0]):
@@ -289,10 +483,8 @@ def decodificar(logits, alfabeto):
     return textos, confianzas
 
 
-# =============================================================================
-# 4. MÉTRICAS Y ENTRENAMIENTO
-# =============================================================================
 def distancia_edicion(a, b):
+    """Letras que hay que cambiar, añadir o quitar para pasar de a a b (distancia de Levenshtein)."""
     previa = list(range(len(b) + 1))
     for i, ca in enumerate(a, 1):
         actual = [i]
@@ -303,17 +495,17 @@ def distancia_edicion(a, b):
 
 
 def normalizar(texto):
-    """Como el notebook 04: minúsculas, sin espacios en los extremos y sin el "#" del signo de número."""
+    """Para comparar: minúsculas, sin espacios en los extremos y sin el "#" del signo de número."""
     return texto.strip().lower().replace("#", "")
 
 
 def acierto_normalizado(predichos, reales):
-    """Fracción de palabras bien leídas comparando como el notebook 04 (con normalizar)."""
+    """Fracción de palabras bien leídas comparando con normalizar()."""
     return float(np.mean([normalizar(p) == normalizar(r) for p, r in zip(predichos, reales)])) if reales else 0.0
 
 
 def metricas(predichos, reales):
-    """(CER, exactitud de palabra). CER = errores de carácter / caracteres reales (menor es mejor)."""
+    """(CER, palabras exactas). CER = errores de letra / letras reales (menor es mejor)."""
     errores = sum(distancia_edicion(p, r) for p, r in zip(predichos, reales))
     caracteres = max(sum(len(r) for r in reales), 1)
     acierto = float(np.mean([p == r for p, r in zip(predichos, reales)])) if reales else 0.0
@@ -321,25 +513,27 @@ def metricas(predichos, reales):
 
 
 def elegir_dispositivo(dispositivo=None):
+    """La GPU si la hay; si no, la CPU."""
     return torch.device(dispositivo) if dispositivo else torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
 @torch.no_grad()
-def evaluar(modelo, cargador, alfabeto, dispositivo):
+def evaluar(modelo, cargador, alfabeto, dispositivo, beam_width=1):
+    """Lee todo un cargador y devuelve (CER, palabras exactas, leídos, reales)."""
     modelo.eval()
     predichos, reales = [], []
     for x, _, _, textos in cargador:
-        p, _ = decodificar(modelo(x.to(dispositivo)).cpu(), alfabeto)
+        p, _ = decodificar(modelo(x.to(dispositivo)).cpu(), alfabeto, beam_width=beam_width)
         predichos += p
         reales += textos
     cer, acierto = metricas(predichos, reales)
     return cer, acierto, predichos, reales
 
 
-def entrenar(ds_train, ds_val, alfabeto, ruta_pesos, epocas=60, batch=64, lr=1e-3, dispositivo=None, workers=0):
+def entrenar(ds_train, ds_val, alfabeto, ruta_pesos, epocas=80, batch=64, lr=1.2e-3, dispositivo=None, workers=0):
     """
-    Entrena la CRNN con pérdida CTC. Guarda en `ruta_pesos` el modelo con MENOR CER de validación
-    (junto al alfabeto) y el historial en `<ruta_pesos>.json`. Devuelve el historial.
+    Entrena la CRNN con pérdida CTC, AdamW y OneCycle. Guarda en `ruta_pesos` el modelo con MENOR
+    CER de validación (con el alfabeto) y el historial en `<ruta_pesos>.json`. Devuelve el historial.
     """
     dev = elegir_dispositivo(dispositivo)
     ruta_pesos = Path(ruta_pesos)
@@ -349,14 +543,17 @@ def entrenar(ds_train, ds_val, alfabeto, ruta_pesos, epocas=60, batch=64, lr=1e-
                           num_workers=workers, worker_init_fn=_semilla_worker,
                           drop_last=len(ds_train) > batch)
     cargador_val = DataLoader(ds_val, batch_size=128, shuffle=False, collate_fn=agrupar, num_workers=workers)
-    opt = torch.optim.AdamW(modelo.parameters(), lr=lr, weight_decay=1e-4)
-    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=lr, total_steps=epocas * len(cargador))
+    opt = torch.optim.AdamW(modelo.parameters(), lr=lr, weight_decay=2e-4)
+    sched = torch.optim.lr_scheduler.OneCycleLR(
+        opt, max_lr=lr, total_steps=epocas * len(cargador), pct_start=0.15
+    )
     ctc = nn.CTCLoss(blank=0, zero_infinity=True)
 
     historial = dict(epoca=[], perdida=[], cer_val=[], acierto_val=[])
     mejor = float("inf")
     print(f"Dispositivo: {dev} | train: {len(ds_train)} palabras | val: {len(ds_val)} | "
           f"parámetros: {sum(p.numel() for p in modelo.parameters()):,}")
+
     for ep in range(1, epocas + 1):
         t0 = time.time()
         modelo.train()
@@ -373,7 +570,10 @@ def entrenar(ds_train, ds_val, alfabeto, ruta_pesos, epocas=60, batch=64, lr=1e-
             sched.step()
             total += perdida.item() * x.size(0)
             n += x.size(0)
-        cer, acierto, _, _ = evaluar(modelo, cargador_val, alfabeto, dev)
+
+        # en cada época se decodifica de forma voraz (rápida); en la última, con beam search
+        bw = 5 if ep == epocas else 1
+        cer, acierto, _, _ = evaluar(modelo, cargador_val, alfabeto, dev, beam_width=bw)
         historial["epoca"].append(ep)
         historial["perdida"].append(total / max(n, 1))
         historial["cer_val"].append(cer)
@@ -385,37 +585,71 @@ def entrenar(ds_train, ds_val, alfabeto, ruta_pesos, epocas=60, batch=64, lr=1e-
             marca = "  <- mejor"
         print(f"Época {ep:3d}/{epocas}  pérdida {total / max(n, 1):.4f}  CER val {cer:.4f}  "
               f"palabras exactas {acierto:.3f}  ({time.time() - t0:.0f}s){marca}")
+
     ruta_pesos.with_suffix(".json").write_text(json.dumps(historial))
     return historial
 
 
+# =============================================================================
+# 5. CARGAR LA RED Y LEER RECORTES
+# =============================================================================
 def cargar_crnn(ruta_pesos, dispositivo=None):
-    """Devuelve (modelo en eval, alfabeto)."""
+    """Carga los pesos guardados por entrenar(). Devuelve (modelo listo para leer, alfabeto)."""
     dev = elegir_dispositivo(dispositivo)
     ck = torch.load(ruta_pesos, map_location=dev)
-    assert (ck["alto"], ck["ancho"]) == (ALTO, ANCHO), "Los pesos se entrenaron con otro tamaño de entrada"
+    assert (ck["alto"], ck["ancho"]) == (ALTO, ANCHO), (
+        f"Los pesos se entrenaron con tamaño {(ck['alto'], ck['ancho'])}, "
+        f"pero el código espera {(ALTO, ANCHO)}. Reentrena el modelo."
+    )
     modelo = CRNN(len(ck["alfabeto"]) + 1).to(dev)
     modelo.load_state_dict(ck["estado"])
     modelo.eval()
     return modelo, ck["alfabeto"]
 
 
+def _variantes_tta(recorte_gris):
+    """TTA: tres versiones del recorte (CLAHE normal, CLAHE más fuerte y sin CLAHE)."""
+    v1 = ajustar(recorte_gris, aplicar_clahe=True)
+    # versión 2: CLAHE más fuerte (para puntos muy flojos)
+    clahe_fuerte = cv.createCLAHE(clipLimit=3.5, tileGridSize=(4, 4)).apply(recorte_gris)
+    v2 = ajustar(clahe_fuerte, aplicar_clahe=False)
+    # versión 3: sin CLAHE (para fotos que ya tienen mucho contraste)
+    v3 = ajustar(recorte_gris, aplicar_clahe=False)
+    return [v1, v2, v3]
+
+
 @torch.no_grad()
-def leer_recortes(modelo, alfabeto, recortes_gris, dispositivo=None, lote=64):
-    """Recortes grises (uint8) -> (textos, confianzas)."""
+def leer_recortes(modelo, alfabeto, recortes_gris, dispositivo=None, lote=64, tta=True, beam_width=10):
+    """
+    Recortes en gris (uint8) -> (textos, confianzas).
+    Con tta=True hace la media de las probabilidades de las tres versiones antes de decodificar.
+    """
     dev = elegir_dispositivo(dispositivo)
     modelo.eval()
     textos, confianzas = [], []
     for i in range(0, len(recortes_gris), lote):
-        x = torch.stack([torch.from_numpy(ajustar(r))[None] for r in recortes_gris[i:i + lote]]).to(dev)
-        t, c = decodificar(modelo(x).cpu(), alfabeto)
+        sub_lote = recortes_gris[i:i + lote]
+        if tta:
+            variantes = [_variantes_tta(r) for r in sub_lote]
+            logits_acum = None
+            for v_idx in range(3):
+                x = torch.stack([torch.from_numpy(v[v_idx])[None] for v in variantes]).to(dev)
+                out = modelo(x).softmax(2).cpu()
+                logits_acum = out if logits_acum is None else (logits_acum + out)
+            # logaritmo de la media, que es lo que espera decodificar()
+            logits_final = torch.log(logits_acum / 3.0 + 1e-8)
+        else:
+            x = torch.stack([torch.from_numpy(ajustar(r))[None] for r in sub_lote]).to(dev)
+            logits_final = modelo(x).cpu()
+
+        t, c = decodificar(logits_final, alfabeto, beam_width=beam_width)
         textos += t
         confianzas += c
     return textos, confianzas
 
 
 # =============================================================================
-# 5. FUNCIÓN HÍBRIDA: YOLO (dónde) + CRNN (qué)
+# 6. FUNCIÓN HÍBRIDA: YOLO (dónde) + CRNN (qué pone)
 # =============================================================================
 def ordenar_lectura(palabras):
     """Agrupa las palabras en líneas (por altura) y las ordena de izquierda a derecha."""
@@ -439,15 +673,13 @@ def ordenar_lectura(palabras):
 
 
 def leer_braille(imagen_bgr, yolo, crnn, alfabeto, dispositivo=None, confianza=0.25,
-                 umbral_texto=0.6, device_yolo=None, tta=False):
+                 umbral_texto=0.6, device_yolo=None, tta=True, margen_yolo=MARGEN_YOLO):
     """
-    FUNCIÓN HÍBRIDA:  foto -> YOLO detecta las palabras -> CRNN lee cada recorte -> texto.
-
-    Devuelve (palabras, texto). Cada palabra: dict(caja, det, texto, conf_texto, dudosa, linea).
-      det         confianza de YOLO en la caja
-      conf_texto  confianza de la CRNN en la lectura (media de las letras)
-      dudosa      True si conf_texto < umbral_texto (conviene revisar esa palabra)
-    tta=True: YOLO predice con TTA (augment=True), como los notebooks 03 y 04.
+    FUNCIÓN HÍBRIDA: foto -> YOLO detecta las palabras -> la CRNN lee cada recorte -> texto.
+    Cada caja se amplía `margen_yolo` por cada lado antes de recortar, para no cortar los puntos del borde.
+    Devuelve (palabras, texto). Cada palabra: dict(caja, det, texto, conf_texto, dudosa, linea):
+    det es la confianza de YOLO, conf_texto la de la CRNN, y dudosa = conf_texto < umbral_texto.
+    tta=True: YOLO con TTA (augment=True) y la CRNN con sus tres versiones del recorte.
     """
     gris = cv.cvtColor(imagen_bgr, cv.COLOR_BGR2GRAY)
     H, W = gris.shape
@@ -460,15 +692,25 @@ def leer_braille(imagen_bgr, yolo, crnn, alfabeto, dispositivo=None, confianza=0
 
     palabras, recortes = [], []
     for caja, det in zip(cajas, dets):
-        x0, y0 = max(int(round(caja[0])), 0), max(int(round(caja[1])), 0)
-        x1, y1 = min(int(round(caja[2])), W), min(int(round(caja[3])), H)
-        if x1 - x0 < 4 or y1 - y0 < 4:
+        bx0, by0, bx1, by1 = float(caja[0]), float(caja[1]), float(caja[2]), float(caja[3])
+        bw, bh = bx1 - bx0, by1 - by0
+        if bw < 4 or bh < 4:
             continue
-        recortes.append(gris[y0:y1, x0:x1])
-        palabras.append(dict(caja=(x0, y0, x1, y1), det=float(det)))
+        # la caja de YOLO, para dibujarla y para el IoU
+        cx0, cy0 = max(int(round(bx0)), 0), max(int(round(by0)), 0)
+        cx1, cy1 = min(int(round(bx1)), W), min(int(round(by1)), H)
+
+        # el recorte para la CRNN, con el margen
+        mx, my = int(round(bw * margen_yolo)), int(round(bh * margen_yolo))
+        rx0, ry0 = max(cx0 - mx, 0), max(cy0 - my, 0)
+        rx1, ry1 = min(cx1 + mx, W), min(cy1 + my, H)
+
+        recortes.append(gris[ry0:ry1, rx0:rx1])
+        palabras.append(dict(caja=(cx0, cy0, cx1, cy1), det=float(det)))
+
     if not palabras:
         return [], ""
-    textos, confs = leer_recortes(crnn, alfabeto, recortes, dispositivo)
+    textos, confs = leer_recortes(crnn, alfabeto, recortes, dispositivo, tta=tta)
     for p, t, c in zip(palabras, textos, confs):
         p.update(texto=t, conf_texto=c, dudosa=c < umbral_texto)
     palabras = ordenar_lectura(palabras)
@@ -479,7 +721,7 @@ def leer_braille(imagen_bgr, yolo, crnn, alfabeto, dispositivo=None, confianza=0
 
 
 def mostrar_lectura(imagen_bgr, palabras, ax=None, titulo=None):
-    """Dibuja las cajas y el texto leído (matplotlib, admite caracteres Unicode)."""
+    """Dibuja las cajas y el texto leído (verde = seguro, naranja = dudoso)."""
     import matplotlib.pyplot as plt
     ax = ax or plt.gca()
     ax.imshow(cv.cvtColor(imagen_bgr, cv.COLOR_BGR2RGB))
@@ -494,9 +736,10 @@ def mostrar_lectura(imagen_bgr, palabras, ax=None, titulo=None):
 
 
 # =============================================================================
-# 6. EVALUAR EL PIPELINE COMPLETO
+# 7. EVALUAR EL SISTEMA COMPLETO
 # =============================================================================
 def iou(a, b):
+    """Intersección / unión de dos cajas (x0, y0, x1, y1)."""
     x0, y0, x1, y1 = max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])
     inter = max(x1 - x0, 0) * max(y1 - y0, 0)
     union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
@@ -504,15 +747,13 @@ def iou(a, b):
 
 
 def evaluar_pipeline(base, yolo, crnn, alfabeto, parte="val", confianza=0.25, iou_min=0.5,
-                     dispositivo=None, device_yolo=None, max_imagenes=None, tta=False):
+                     dispositivo=None, device_yolo=None, max_imagenes=None, tta=True):
     """
-    Compara, sobre las imágenes de `parte`:
-      A) CRNN con las cajas REALES (techo: lo mejor que podría hacer la lectura)
-      B) Híbrido: YOLO detecta + CRNN lee (lo que verá el usuario)
-    Una palabra del híbrido es correcta si su caja solapa >= iou_min con una real Y el texto coincide.
-    Cada cifra de acierto se da de dos formas: exacta (el texto idéntico) y como el notebook 04
-    (comparando con normalizar: minúsculas, sin espacios en los extremos y sin "#").
-    tta=True: YOLO con TTA, como el 04.
+    Compara, en las fotos de `parte`:
+      A) la CRNN con las cajas REALES (más MARGEN_YOLO): el techo, si la detección fuera perfecta;
+      B) el híbrido: YOLO detecta y la CRNN lee.
+    Una palabra del híbrido es correcta si su caja solapa >= iou_min con una real y el texto coincide.
+    Cada acierto se da exacto y normalizado como el notebook 04.
     """
     base = Path(base)
     reales = cargar_palabras(base, parte)
@@ -527,7 +768,7 @@ def evaluar_pipeline(base, yolo, crnn, alfabeto, parte="val", confianza=0.25, io
     n_real = n_pred = tp = tp_exactas = 0
     dist_tp = car_tp = 0
     dist_gt = car_gt = gt_exactas = 0
-    tp_normalizadas = gt_normalizadas = 0          # aciertos comparando como el 04
+    tp_normalizadas = gt_normalizadas = 0
     fallos = []
     for ruta in rutas:
         img = cv.imread(str(ruta))
@@ -535,16 +776,20 @@ def evaluar_pipeline(base, yolo, crnn, alfabeto, parte="val", confianza=0.25, io
             continue
         gris = cv.cvtColor(img, cv.COLOR_BGR2GRAY)
         gts = por_imagen.get(ruta, [])
-        # A) CRNN con cajas reales
+        # A) CRNN con las cajas reales (con el mismo MARGEN_YOLO que al leer)
         H, W = gris.shape
         recs, gts_ok = [], []
         for g in gts:
-            x0, y0, x1, y1 = max(g["caja"][0], 0), max(g["caja"][1], 0), min(g["caja"][2], W), min(g["caja"][3], H)
-            if x1 - x0 >= 4 and y1 - y0 >= 4:
+            gx0, gy0, gx1, gy1 = g["caja"]
+            gw, gh = gx1 - gx0, gy1 - gy0
+            if gw >= 4 and gh >= 4:
+                mx, my = int(round(gw * MARGEN_YOLO)), int(round(gh * MARGEN_YOLO))
+                x0, y0 = max(gx0 - mx, 0), max(gy0 - my, 0)
+                x1, y1 = min(gx1 + mx, W), min(gy1 + my, H)
                 recs.append(gris[y0:y1, x0:x1])
                 gts_ok.append(g)
         if recs:
-            textos, _ = leer_recortes(crnn, alfabeto, recs, dispositivo)
+            textos, _ = leer_recortes(crnn, alfabeto, recs, dispositivo, tta=tta)
             for g, t in zip(gts_ok, textos):
                 dist_gt += distancia_edicion(t, g["texto"])
                 car_gt += len(g["texto"])
