@@ -1,0 +1,11 @@
+foto,categoria,motivo
+0000558.jpg,a,"Cartel limpio y bien iluminado: los tres métodos leen las 3 palabras."
+0000575.jpg,a,"Frase de 6 palabras: la red acierta todas y la visión tradicional todas menos «you»."
+0000646.jpg,b,"Con las cajas reales la red lee bien «accessible entrance», pero con las cajas de YOLO falla las dos: el borde de la caja cambia la lectura."
+0000565.jpg,b,"Con la caja real la red lee «block»; con la caja de YOLO, un poco distinta, lee «bllock»."
+0000618.jpg,c,"Solo la visión tradicional lee «prweek» y «uk»; la red se equivoca en las dos."
+0000630.jpg,c,"La visión tradicional acierta 4 de 5 palabras; la red, 1 con las cajas reales y ninguna con las de YOLO."
+0000576.jpg,d,"Texto largo de 20 palabras: la red acierta 17 con las cajas reales y 16 con YOLO; la visión tradicional, 9."
+0000669.jpg,d,"Cita de Jonathan Swift: la red acierta 9 de 11 palabras con las cajas reales y 8 con YOLO; la visión tradicional, 4."
+0000570.jpg,e,"Puntos diminutos y borrosos sobre fondo rojo, en diagonal: nadie acierta ninguna de las 7 palabras."
+0000603.jpg,e,"Chapa metálica con brillos: los reflejos se confunden con los puntos y nadie lee «proud»."

@@ -15,6 +15,21 @@ El dataset son fotos de palabras Braille de Kaggle con su texto. Se mide cuánta
 
 **Tecnologías:** Ultralytics YOLO11, PyTorch y CUDA, OpenCV, NumPy, pandas, Matplotlib y Jupyter.
 
+## Probar el proyecto rápido
+
+Para verlo funcionar **sin descargar el dataset ni entrenar nada**:
+
+1. Clona el repositorio e instala el entorno (ver *Instalación*):
+   ```bash
+   git clone https://github.com/Sa05ra/Braille_Proyecto.git
+   cd Braille_Proyecto
+   conda env create -f environment.yml
+   ```
+2. Abre `notebooks/10_demo.ipynb` en VS Code con el kernel **vision**.
+3. Pulsa *Run All*. Tarda menos de un minuto, también sin GPU.
+
+La demo lee 10 fotos de `val` (carpeta `demo/`) con los tres métodos y los modelos ya entrenados que están en el repositorio (`modelo_yolo/weights/best.pt` y `modelo_crnn/best.pt`). Las fotos están elegidas para enseñar cada caso (todo bien, falla la caja de YOLO, solo acierta un método, ninguno acierta); el motivo de cada una está en `demo/seleccion.csv`. Son ejemplos: los resultados de verdad son los de la evaluación completa (ver *Resultados*).
+
 ## Instalación
 
 **Requisitos:**
@@ -52,6 +67,7 @@ Están en `notebooks/`. Cada uno explica al principio qué hace y cómo usarlo. 
 | 7 | `06_Hibrido_YOLO_crnn.ipynb` | **Híbrido**: YOLO encuentra las palabras y la CRNN las lee. Lee una foto y evalúa el sistema completo | Unos minutos |
 | 8 | `08_evaluacion_redes.ipynb` | Mide la CRNN igual que el 04 mide el 03 y compara las dos palabra a palabra | ~1 min (`val`) |
 | 9 | `09_ver_fallos.ipynb` | Enseña las fotos en las que se equivoca cada método (con los csv del 04 y del 08) y las guarda en `fallo/` | Segundos |
+| 10 | `10_demo.ipynb` | **Demo**: lee las 10 fotos de `demo/` con los tres métodos. No necesita el dataset (ver *Probar el proyecto rápido*) | Menos de 1 min |
 
 - **Entrenar:** el 02 y el 05 solo entrenan si se pone `ENTRENAR = True`. Con `False` (como están) *Run All* no entrena: carga el modelo guardado y enseña sus resultados. Entrenar sustituye el modelo anterior.
 - El 07 tiene ese número porque es el que el equipo ya usaba para preparar el dataset; hay que ejecutarlo antes del 02.
@@ -128,11 +144,12 @@ Braille_Proyecto/
 ├── environment.yml                  librerías del entorno "vision"
 ├── imagenes_kaggle/                 las 2000 fotos de Kaggle, para YOLO (01)
 ├── imagenes_limpias/                el dataset limpio (07)
-├── modelo_yolo/                     YOLO entrenado (02)
-├── modelo_crnn/                     CRNN entrenada (05)
+├── modelo_yolo/                     YOLO entrenado (02); en Git solo weights/best.pt
+├── modelo_crnn/                     CRNN entrenada (05); en Git solo best.pt
+├── demo/                            10 fotos de val con sus etiquetas y seleccion.csv (10)
 ├── fallo/                           fotos de los fallos (09)
 └── notebooks/
-    ├── 01_descargar_datasets.ipynb … 09_ver_fallos.ipynb
+    ├── 01_descargar_datasets.ipynb … 10_demo.ipynb
     ├── configuracion.py             librerías comunes y rutas del proyecto
     ├── lector_crnn.py               la CRNN: datos, red, entrenamiento, lectura y evaluación
     ├── duplicados_dataset.txt       ┐
@@ -140,7 +157,7 @@ Braille_Proyecto/
     └── reparto_escenas.csv          ┘
 ```
 
-**Qué no está en Git.** Las carpetas `imagenes_*`, `modelo_*` y `fallo/` no se suben porque ocupan mucho y se regeneran con los notebooks 01, 07, 02, 05 y 09. Tampoco se suben los pesos (`*.pt`), los csv de las evaluaciones, las imágenes y PDF generados, las cachés ni los `.zip`. Mira `.gitignore`.
+**Qué no está en Git.** Las carpetas `imagenes_*` y `fallo/` no se suben porque ocupan mucho y se regeneran con los notebooks 01, 07 y 09. De `modelo_yolo/` y `modelo_crnn/` solo se suben los pesos finales que usa la demo (unos 23 MB); el resto se regenera al entrenar con el 02 y el 05. Tampoco se suben los demás pesos (`*.pt`), los csv de las evaluaciones, las imágenes y PDF generados (salvo las fotos de `demo/`), las figuras de `demo/resultados/`, las cachés ni los `.zip`. Mira `.gitignore`.
 
 ## Problemas frecuentes
 

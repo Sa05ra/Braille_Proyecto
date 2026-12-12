@@ -10,7 +10,7 @@
 
 # Modelos entrenados (pesos, métricas, alfabeto e historial)
 #   →  notebooks/02_deteccion_yolo.ipynb (YOLO) y notebooks/05_red_neuronal_crnn.ipynb (CRNN)
-/modelo_*/
+/modelo_*/**
 *.pt
 
 # Resultados de las evaluaciones  →  notebooks 04 y 08
@@ -42,3 +42,13 @@ __pycache__/
 venv/
 .env
 .DS_Store
+
+# ─────────────────────────────────────────────────────────────
+# Excepciones: lo que necesita la demo (notebooks/10_demo.ipynb) SÍ se sube
+# ─────────────────────────────────────────────────────────────
+!/modelo_yolo/weights/
+!/modelo_yolo/weights/best.pt
+!/modelo_crnn/best.pt
+!/demo/**
+# las figuras que guarda la demo se regeneran
+/demo/resultados/
