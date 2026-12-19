@@ -1,0 +1,32 @@
+LECTOR DE BRAILLE EN FOTOS - Visión por Computador (Universidad de Alicante)
+Sara Mahdane Mouah, Sergio Gil Martínez y Diego Ruiz Sánchez
+
+CÓMO PROBARLO
+-------------
+1. Crear el entorno con las librerías (solo la primera vez):
+
+    conda env create -f environment.yml
+
+2. Abrir notebooks/10_demo.ipynb en VS Code, elegir el kernel "vision"
+   y pulsar Run All. Tarda menos de un minuto, también sin GPU.
+
+Lee unas fotos de validación de ejemplo con los tres métodos (YOLO + visión
+tradicional, red CRNN con las cajas reales y YOLO + CRNN) y enseña en qué
+casos acierta y en qué casos falla cada uno. No hace falta descargar el
+dataset de Kaggle: las fotos de ejemplo y los modelos entrenados ya están
+en el repositorio.
+
+DÓNDE ESTÁ EL CÓDIGO DE CADA MÉTODO
+-----------------------------------
+  03_lectura_braille.ipynb   Visión tradicional (YOLO + OpenCV), paso a paso:
+                             recorte, binarización, puntos, rejilla,
+                             celdas y traducción.
+  05_red_neuronal_crnn.ipynb Red neuronal CRNN.
+  06_Hibrido_YOLO_crnn.ipynb Combinación de YOLO y la red CRNN (YOLO + CRNN).
+
+El resto de notebooks (01, 02, 04, 07, 08 y 09) descargan y preparan los
+datos, entrenan YOLO y evalúan los métodos. No hace falta ejecutarlos para
+probar el proyecto.
+
+Más detalles (instalación, orden de los notebooks, resultados y problemas
+frecuentes) en README.md.

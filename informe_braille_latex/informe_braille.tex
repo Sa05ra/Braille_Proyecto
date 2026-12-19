@@ -1,0 +1,753 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Paquetes ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figuras/}}
+\setlist{itemsep=2pt, topsep=4pt}
+\setlength{\parskip}{4pt}
+% Que ningún párrafo se parta entre dos páginas
+\interlinepenalty=10000
+\clubpenalty=10000
+\widowpenalty=10000
+\raggedbottom
+
+% Cajas del esquema
+\tikzset{caja/.style={draw, rounded corners, align=center, minimum height=1cm, inner sep=4pt, font=\small},
+         flecha/.style={-{Stealth[length=2.5mm]}, thick}}
+
+% ---------- Portada ----------
+\title{\textbf{Lectura de texto Braille a partir de fotografías}\\[4pt]
+       \large Visión por Computador -- Grado en Ingeniería Robótica, Universidad de Alicante}
+\author{Sara Mahdane Mouah \and Sergio Gil Martínez \and Diego Ruiz Sánchez}
+\date{\today}
+
+\begin{document}
+\begin{titlepage}
+  \centering
+  \vspace*{\fill}
+  {\LARGE\bfseries Lectura de texto Braille a partir de fotografías\par}
+  \vspace{0.8cm}
+  {\large Visión por Computador\par}
+  \vspace{0.2cm}
+  {\large Grado en Ingeniería Robótica, Universidad de Alicante\par}
+  \vspace{1.5cm}
+  {\large Sara Mahdane Mouah\par}
+  \vspace{0.2cm}
+  {\large Sergio Gil Martínez\par}
+  \vspace{0.2cm}
+  {\large Diego Ruiz Sánchez\par}
+  \vspace{1.5cm}
+  {\large \today\par}
+  \vspace*{\fill}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{Introducción}
+% =====================================================================
+
+El Braille es un sistema de lectoescritura táctil formado por \emph{celdas}. Cada celda tiene seis
+posiciones, en dos columnas de tres filas, y cada letra o signo se representa por los puntos en
+relieve que hay en esas posiciones. Los puntos de la columna izquierda se numeran 1, 2 y 3 de arriba
+abajo, y los de la derecha, 4, 5 y 6.
+
+Leer Braille en una foto no es lo mismo que leerlo en una hoja escaneada. En una foto real el
+Braille es pequeño y aparece dentro de una escena con mucho más contenido, sobre materiales muy
+distintos (plástico, papel, metal, cerámica), con brillos, sombras, perspectiva y superficies curvas.
+Además, como los puntos están en relieve y no impresos, muchas veces no se ven como círculos oscuros,
+sino como un brillo por un lado y una sombra por el otro.
+
+El objetivo del trabajo es un sistema que, a partir de una fotografía, devuelva el texto escrito en
+Braille. Para desarrollarlo y evaluarlo se ha usado un conjunto de datos público de
+Kaggle~\cite{dataset} con 2000 fotografías de escenas reales (1600 de entrenamiento y 400 de
+validación). Cada palabra está marcada con un polígono y su texto, en Braille inglés unificado
+(UEB) de grado~2, es decir, con contracciones.
+
+El informe se organiza en tres partes. En la primera se cuenta cómo empezamos solo con visión
+tradicional y cómo pasamos después a un sistema que combina YOLO con visión tradicional. En la
+segunda se presenta la alternativa con redes neuronales: una red CRNN que lee cada palabra, sola y
+junto a YOLO. La tercera compara los dos enfoques y recoge las conclusiones.
+
+% =====================================================================
+\part{YOLO y visión por computador tradicional}
+% =====================================================================
+
+\section{Propuesta inicial: solo visión tradicional}
+
+La primera idea fue resolver todo el problema con las técnicas vistas en la asignatura, sin
+aprendizaje automático. Si los puntos Braille son pequeños círculos, debería bastar con preprocesar
+la imagen, encontrar los círculos y agruparlos en celdas.
+
+Para ello, la imagen se pasaba primero a gris y se suavizaba para reducir el ruido. Comparamos tres
+filtros: el gaussiano suaviza de forma uniforme, pero difumina el borde de los puntos; la mediana
+elimina bien el ruido de tipo sal y pimienta; y el bilateral, que suaviza las zonas homogéneas pero
+conserva los bordes, fue el que mejor respetaba el contorno de los puntos. Después se calculaban
+los bordes con \textbf{Sobel} y con \textbf{Canny}, y por último se buscaban los puntos con la
+\textbf{transformada de Hough para círculos}. Para que cada punto diera un solo círculo cerrado se
+aplicaba morfología (dilatación y apertura con un elemento estructurante circular), se usaban las
+componentes conectadas para quedarse con una mancha por punto y se eliminaban los círculos
+solapados.
+
+\subsection{Detección correcta en fotos sencillas}
+Esta primera versión no fue tiempo perdido. En fotos sencillas, con el Braille en primer plano y un
+fondo limpio, ya encontraba los puntos correctamente. En la figura~\ref{fig:block}, unas fichas con
+la palabra \textit{BLOCK}: con gris, filtro bilateral y círculos de Hough se detectan los 12 puntos
+y ninguno de más, aunque el fondo es de madera y debajo hay letras impresas.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{inicio_block.png}
+  \caption{Primera versión con visión tradicional en una foto sencilla de validación: Hough
+  encuentra los 12 puntos de \textit{BLOCK} (izquierda, en rojo) y quedan separados del fondo
+  (derecha).}
+  \label{fig:block}
+\end{figure}
+
+También vimos que Sobel marca muy bien el contorno de los puntos Braille
+(figura~\ref{fig:sobelok}): cada punto sale como un pequeño círculo cerrado, bien separado de los
+demás. Esto nos confirmó que los puntos se pueden encontrar por sus bordes, y esa idea, buscar
+manchas pequeñas y redondas, es la que se mantiene en la versión final. El problema era el resto de
+la foto.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{inicio_sobel_ok.png}
+  \caption{Bordes con Sobel en dos fotos del conjunto de datos. Los puntos Braille salen como
+  círculos pequeños y nítidos, tanto en una imagen limpia (izquierda) como en una placa metálica
+  (derecha).}
+  \label{fig:sobelok}
+\end{figure}
+
+\subsection{Falsos positivos en escenas reales}
+La figura~\ref{fig:pasos} muestra lo que hace cada paso en una foto de validación sencilla, un
+cartel con Braille arriba y texto impreso debajo. Sobel y Canny marcan el contorno de los puntos,
+pero también el de cada letra impresa, y Hough acaba encontrando 31 círculos que en su mayoría son
+las letras \textit{o}, \textit{e} y \textit{a} del texto, no los puntos Braille. En una foto más
+difícil, como el colgante de la figura~\ref{fig:colgante}, pasa lo mismo: Sobel marca los puntos,
+pero también las letras grabadas, el borde del corazón y la cadena.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\linewidth]{propuesta_inicial.png}
+  \caption{Propuesta inicial, paso a paso. (1) Foto original. (2) En gris y suavizada con el filtro
+  bilateral. (3) Bordes con Sobel: se ve el contorno de cada punto, pero también el de cada letra
+  impresa. (4) Bordes con Canny: lo mismo, con líneas más finas. (5) Círculos de Hough (en rojo):
+  encuentra 31 círculos, pero casi todos son las letras \textit{o}, \textit{e} y \textit{a} del
+  texto impreso, no los puntos Braille.}
+  \label{fig:pasos}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\linewidth]{colgante_sobel.png}
+  \caption{Colgante: foto original (izquierda) y bordes con Sobel (derecha). Los puntos Braille
+  quedan mezclados con todo lo demás.}
+  \label{fig:colgante}
+\end{figure}
+
+En resumen, el enfoque funcionaba en fotos sencillas, pero no en el conjunto de datos, por tres
+motivos. El primero es que no sabíamos dónde estaba el Braille: en una foto real hay letras,
+logotipos, tornillos, texturas y reflejos que también dan bordes y círculos, y la mayoría de los
+círculos encontrados no eran puntos Braille. El segundo es que los parámetros dependían de cada
+foto: el tamaño de los puntos y los umbrales de Canny y de Hough que funcionaban en una foto
+fallaban en otra, porque cada foto tiene una resolución, una distancia y una iluminación distintas.
+Y el tercero es que los puntos en relieve no son círculos: con luz lateral, un punto se ve como una
+media luna brillante y una sombra, y Hough lo detectaba mal o dos veces.
+
+La conclusión fue que lo más difícil no era leer los puntos, sino \emph{encontrar la zona de la foto
+donde hay Braille}. Una vez aislada esa zona, leer los puntos es un problema mucho más controlado.
+
+\newpage
+% =====================================================================
+\section{Segundo enfoque: YOLO + visión tradicional}
+% =====================================================================
+
+Por eso dividimos el problema en dos partes (figura~\ref{fig:esquema}). Primero, una red de
+detección de objetos, YOLO, \textbf{localiza} las palabras en Braille; esta red aprende del propio
+conjunto de datos qué aspecto tiene el Braille en una escena. Después, cada palabra se \textbf{lee}
+con visión tradicional, que ahora trabaja sobre un recorte pequeño que solo contiene Braille. Así se
+conserva la parte de visión tradicional, que se puede explicar paso a paso, y la red solo hace la
+tarea en la que la visión tradicional fallaba.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.45cm]
+    \node[caja] (foto) {Foto};
+    \node[caja, right=of foto, fill=orange!15] (yolo) {YOLO\\(cajas)};
+    \node[caja, right=of yolo] (rec) {Recorte\\y escala};
+    \node[caja, right=of rec, fill=blue!8] (bin) {Binarización\\(64 opciones)};
+    \node[caja, right=of bin, fill=blue!8] (pun) {Puntos};
+    \node[caja, below=0.8cm of pun, fill=blue!8] (rej) {Filas y\\columnas};
+    \node[caja, left=of rej, fill=blue!8] (cel) {Celdas\\(2 métodos)};
+    \node[caja, left=of cel, fill=blue!8] (tra) {Traducción\\UEB};
+    \node[caja, left=of tra] (txt) {Texto};
+    \draw[flecha] (foto) -- (yolo); \draw[flecha] (yolo) -- (rec); \draw[flecha] (rec) -- (bin);
+    \draw[flecha] (bin) -- (pun); \draw[flecha] (pun) -- (rej); \draw[flecha] (rej) -- (cel);
+    \draw[flecha] (cel) -- (tra); \draw[flecha] (tra) -- (txt);
+  \end{tikzpicture}
+  \caption{Esquema del sistema YOLO + visión tradicional. En naranja, la parte con aprendizaje
+  automático; en azul, la visión tradicional (notebook 03).}
+  \label{fig:esquema}
+\end{figure}
+
+La figura~\ref{fig:yolohome} muestra por qué este cambio funcionó tan bien. En la foto completa hay
+una cerradura, una llave, un texto enorme y árboles, y YOLO encuentra el llavero con el Braille. En
+ese recorte, los mismos pasos de la propuesta inicial (binarizar y buscar círculos) ya encuentran
+los 11 puntos de la palabra \textit{HOME}, sin ningún falso positivo.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}{0.58\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{yolo_home.png}
+  \end{minipage}\hfill
+  \begin{minipage}{0.38\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{inicio_hough_zona.png}
+  \end{minipage}
+  \caption{Izquierda: YOLO encuentra la zona con Braille en una escena complicada. Derecha: dentro
+  de esa zona, la visión tradicional encuentra los 11 puntos de \textit{HOME}.}
+  \label{fig:yolohome}
+\end{figure}
+
+El proyecto está organizado en notebooks de Jupyter, numerados en el orden de uso
+(tabla~\ref{tab:notebooks}).
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}ll@{}}
+  \toprule
+  \textbf{Notebook} & \textbf{Qué hace} \\
+  \midrule
+  01 & Descarga los datos de Kaggle \\
+  07 & Prepara el conjunto de datos limpio (sin repetidas y repartido por escenas) \\
+  02 & Entrena YOLO \\
+  03 & Lee una foto: YOLO + visión tradicional, paso a paso \\
+  04 & Evalúa el 03 en todas las fotos de validación \\
+  05, 06 & Entrenan la red CRNN y la usan con YOLO (Parte II) \\
+  08 & Evalúa la red igual que el 04 y la compara con la visión tradicional \\
+  09 & Enseña las fotos en las que se equivoca cada método \\
+  10 & Demo: lee unas fotos de ejemplo con los tres métodos \\
+  \bottomrule
+\end{tabular}
+\caption{Notebooks del proyecto.}
+\label{tab:notebooks}
+\end{table}
+
+% ---------------------------------------------------------------------
+\subsection{El conjunto de datos y un problema que no esperábamos}
+% ---------------------------------------------------------------------
+
+Las etiquetas originales marcan cada palabra con un polígono y su texto, pero YOLO necesita una
+caja por objeto (clase, centro, ancho y alto, normalizados). Por eso cada polígono se convirtió en
+el rectángulo que lo contiene, con una sola clase, \textit{braille}, y se guardaron aparte las
+etiquetas originales, porque el texto se necesita para evaluar la lectura.
+
+El primer YOLO, entrenado con las 1600 fotos de entrenamiento de Kaggle, sacaba en validación una
+precisión de 0,990, un \textit{recall} de 0,983 y un mAP50 de 0,992. Eran cifras demasiado buenas, y
+al mirar las fotos vimos el motivo: el conjunto tiene muchas fotos \textbf{repetidas o casi
+iguales}, como fotogramas seguidos del mismo vídeo o la misma foto con otro tamaño o con los colores
+cambiados, y muchas fotos de validación tenían una copia en entrenamiento (figura~\ref{fig:fuga}).
+El modelo no estaba aprendiendo a encontrar Braille: se sabía las fotos de validación.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.55\linewidth]{fuga.png}
+  \caption{Parejas de fotos casi iguales, una en validación (izquierda) y otra en entrenamiento
+  (derecha): la misma escena con otro color, encuadre o fotograma.}
+  \label{fig:fuga}
+\end{figure}
+
+Para encontrar las repetidas, a cada foto se le calculó una \emph{huella}: la foto se reduce a una
+miniatura de pocos píxeles en gris y se guarda qué píxeles son más claros que su vecino. Dos fotos
+con casi la misma huella son la misma foto, aunque cambie el tamaño o el brillo. Se quitaron 1307
+fotos (las repetidas y 8 defectuosas) y quedaron 693: 461 de entrenamiento y 232 de validación.
+
+Aun así, 116 de las 232 fotos de validación seguían teniendo en entrenamiento una foto \emph{casi}
+igual. Por eso las fotos se agruparon en \textbf{escenas}: dos fotos son de la misma escena si sus
+huellas se parecen o si tienen exactamente el mismo texto. Salieron 292 escenas
+(figura~\ref{fig:escenas}), y cada escena se mandó entera a entrenamiento o a validación. El
+resultado son 552 fotos de entrenamiento y 141 de validación, y ninguna foto de validación tiene ya
+una casi igual en entrenamiento.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{escenas.png}
+  \caption{Las escenas más grandes del conjunto de datos (10 fotos de cada una). La primera, un
+  ascensor, tiene 145 fotos.}
+  \label{fig:escenas}
+\end{figure}
+
+El reparto se guarda en ficheros de texto (\texttt{duplicados\_dataset.txt},
+\texttt{renumeracion.csv} y \texttt{reparto\_escenas.csv}), y el notebook 07 lo aplica a la descarga
+de Kaggle con un solo \textit{Run All}, de forma que todo el grupo trabaja con exactamente el mismo
+conjunto de datos. A partir de aquí, \textbf{todas las cifras de lectura de este informe son sobre
+las 141 fotos de validación del conjunto limpio (384 palabras)}.
+
+% ---------------------------------------------------------------------
+\subsection{Entrenamiento de YOLO}
+% ---------------------------------------------------------------------
+
+Se usó \textbf{YOLO11n} de Ultralytics~\cite{yolo11}, la versión más pequeña, partiendo de pesos
+preentrenados y con aumentos de datos (giros pequeños, perspectiva, brillo y mosaico).
+
+Con el conjunto limpio, las métricas bajaron mucho: el YOLO entrenado con las 552 fotos daba un
+mAP50 de 0,572, y el sistema completo leía bien el 24,2\,\% de las palabras de validación. No era
+que el modelo hubiera empeorado, sino que antes las cifras estaban infladas. Para mejorar la
+detección probamos varias cosas (figura~\ref{fig:pruebasyolo}). La que más ayudó fue usar imágenes
+de 960 píxeles en vez de 640: YOLO reduce la foto antes de buscar, y las palabras cortas casi
+desaparecían, así que con más resolución se pasó del 24,2\,\% al 28,9\,\%. Añadiendo además TTA
+(\textit{test-time augmentation}), en la que YOLO mira también la foto volteada y a otras escalas y
+junta los resultados, se llegó al 32,0\,\%. En cambio, un modelo más grande (\textit{yolo11s}), más
+aumentos de datos o volver a añadir las fotos repetidas (1692 fotos) no mejoraron de forma clara.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{pruebas_yolo.png}
+  \caption{Pruebas de YOLO con el conjunto limpio: palabras bien leídas por el sistema completo,
+  de 384. Cada cambio se suma al anterior.}
+  \label{fig:pruebasyolo}
+\end{figure}
+
+Como el trabajo se centra en la \emph{lectura} del Braille, para el sistema final se entrenó YOLO
+con las 1600 fotos de entrenamiento de Kaggle tal cual (precisión 0,990, mAP50 0,992 en su
+validación). Hay que tenerlo en cuenta al leer los resultados: este YOLO ha visto escenas muy
+parecidas a las de nuestra validación, así que encuentra prácticamente todas las palabras (384 de
+384), y las diferencias entre métodos se deben a la lectura. Es igual para la visión tradicional y
+para la red de la Parte II, por lo que la comparación entre ellas es justa.
+
+La figura~\ref{fig:blindside} muestra la diferencia con un ejemplo. El YOLO entrenado solo con las
+fotos limpias ajustaba mal los bordes de la caja y a veces cortaba la primera o la última celda de
+una palabra, sobre todo si tenía pocos puntos. El YOLO final encuentra la palabra entera y con más
+confianza (0,85 frente a 0,70).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{yolo_blindside.png}
+  \caption{La misma foto con los dos YOLO. Izquierda: el entrenado solo con las fotos limpias deja
+  fuera la última celda de \textit{blindside} (la \textit{e}, dos puntos sueltos). Derecha: el YOLO
+  final la incluye.}
+  \label{fig:blindside}
+\end{figure}
+
+% =====================================================================
+\section{Lectura de cada palabra con visión tradicional}
+% =====================================================================
+
+Cada caja de YOLO se lee con la cadena de pasos del notebook 03, toda ella con
+OpenCV~\cite{opencv} y NumPy y con las técnicas vistas en la asignatura~\cite{pertusa}.
+
+\subsection{Recorte, escala y binarización}
+Cada caja se recorta de la foto original. Si el recorte es bastante más alto que ancho, el Braille
+está en vertical (por ejemplo, en un llavero) y se gira 90°. Después cada recorte se redimensiona
+para que su lado corto mida siempre 32 píxeles. Así los puntos tienen siempre un tamaño parecido,
+venga la palabra de una foto grande o pequeña, y los parámetros de los pasos siguientes sirven para
+todas las fotos.
+
+A continuación hay que binarizar, es decir, dejar los puntos en blanco y el resto en negro. El
+problema es que no sabemos de antemano si los puntos se ven más claros o más oscuros que el fondo,
+ni cuánto miden, así que en vez de una sola binarización se generan muchas y se elige la mejor. Se
+parte de la imagen en gris y de cada \textbf{canal de color} (azul, verde y rojo), con y sin un
+\textbf{filtro de media} que quita el grano; por ejemplo, con puntos blancos sobre fondo rojo, en el
+canal verde el fondo sale oscuro y los puntos claros. En cada una se resaltan las manchas pequeñas
+con \textbf{top-hat}, si los puntos son más claros que el fondo, o con \textbf{black-hat}, si son
+más oscuros, usando cuatro tamaños distintos. En total salen 64 imágenes, que se binarizan con
+\textbf{Otsu}~\cite{otsu1979}, un método que elige el umbral automáticamente. De todas ellas nos
+quedamos con la que \emph{más parece Braille}: la que tiene muchas manchas redondas, del mismo
+tamaño y alineadas en filas (figura~\ref{fig:binarizacion}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{binarizacion.png}
+  \caption{Recorte, binarización elegida y puntos detectados en cuatro palabras de validación bien
+  leídas: papel, cuentas de plástico, puntos muy brillantes que se juntan entre sí y relieve claro
+  sobre fondo claro.}
+  \label{fig:binarizacion}
+\end{figure}
+
+\subsection{Detección de los puntos}
+Sobre la imagen binaria se buscan los contornos y solo se quedan los que tienen forma de punto: las
+manchas redondas o con forma de media luna (que es como se ven los puntos en relieve cuando la luz
+viene de un lado), que no tocan el borde del recorte y que tienen un tamaño parecido al punto típico
+de esa palabra. Además se corrigen dos fallos habituales: si dos puntos se han pegado en una sola
+mancha alargada, se separan, y si un punto ha salido como dos círculos casi encima por culpa de un
+reflejo, se juntan en uno.
+
+Con los puntos ya detectados, se calcula la inclinación de la línea a partir de los puntos vecinos,
+se endereza, y se busca el bloque de como mucho tres filas seguidas con más puntos. Los puntos que no
+comparten fila ni columna con ningún otro se descartan, porque suelen ser reflejos o manchas del
+fondo.
+
+\subsection{Agrupación en celdas}
+Este es el paso central de la lectura: hay que decidir qué puntos forman cada letra. Lo hacemos con
+dos métodos y después nos quedamos con la lectura que tiene más sentido.
+
+El primer método se basa en el artículo de Khanam y Usmani~\cite{khanam2021}. Se miden las
+distancias típicas del Braille de esa foto (figura~\ref{fig:dist}): entre las dos columnas de una
+celda ($d_1$), entre una celda y la siguiente ($d_2$) y entre filas ($d_3$). Dos puntos pertenecen a
+la misma celda si están más cerca que esas distancias, y si una celda solo tiene puntos en una
+columna, se decide si es la izquierda o la derecha mirando las celdas vecinas.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.5\linewidth]{distancias.png}
+  \caption{Distancias que se miden entre los puntos, como en el artículo de Khanam y
+  Usmani~\cite{khanam2021}: las columnas de una celda, la separación entre celdas y entre filas.}
+  \label{fig:dist}
+\end{figure}
+
+El segundo método aprovecha que en una línea de Braille todas las celdas comparten la misma
+rejilla: tres filas a la misma distancia y columnas que se repiten con un paso fijo. Se coloca
+encima de los puntos la rejilla que mejor encaja con \emph{todos} a la vez, de modo que, si falta o
+sobra un punto, las demás celdas no se descolocan.
+
+Las palabras con muy pocos puntos necesitan un cuidado especial. Con dos o tres puntos no se sabe
+cómo está girada la celda ni cuánto mide: la \textit{A} mayúscula, por ejemplo, son dos puntos en
+diagonal (el signo de mayúscula y la \textit{a}), y una celda girada 45° también encaja
+(figura~\ref{fig:celdak}). Por eso las palabras con cuatro puntos o menos se vuelven a leer con el
+mismo giro y el mismo tamaño de celda que las demás palabras de la foto.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.55\linewidth]{celda_k.png}
+  \caption{La \textit{A} mayúscula antes de la última mejora: con solo dos puntos, la rejilla se
+  giraba 45° y se leía \textit{k}. Usando el giro y el tamaño de las demás palabras de la foto, se
+  lee \textit{A}.}
+  \label{fig:celdak}
+\end{figure}
+
+La figura~\ref{fig:lecturaok} muestra el resultado en tres materiales muy distintos: un llavero de
+plástico negro (leído aunque la foto estaba girada 180°), un anillo metálico con brillos y unas
+fichas blancas. Las tres palabras se leen bien. En la figura~\ref{fig:celdas} se ven más ejemplos,
+con las celdas dibujadas al estilo del artículo de Khanam y Usmani.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\linewidth]{lectura_ok.png}
+  \caption{Tres palabras bien leídas: \textit{home}, \textit{Hope} y \textit{block}. En verde, los
+  puntos; en rojo, las celdas con la letra leída, y arriba, las distancias medidas.}
+  \label{fig:lecturaok}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\linewidth]{celdas_ok.png}
+  \caption{Puntos detectados (verde) y celdas de $2\times3$ (rojo) con la letra leída, al estilo de
+  la figura de Khanam y Usmani. Se indican las distancias $d_1$ (entre las columnas de una celda),
+  $d_2$ (entre celdas) y $d_3$ (entre filas) medidas en cada palabra.}
+  \label{fig:celdas}
+\end{figure}
+
+\subsection{Traducción y elección de la lectura}
+Cada celda se convierte en un código de seis posiciones y se traduce con la tabla del Braille inglés
+unificado (UEB). La tabla incluye las letras, los números (las letras de la \textit{a} a la
+\textit{j} detrás del signo de número) y los signos de puntuación; los signos que cambian lo que
+viene detrás, como el de número, el de letra y el de mayúscula; y las contracciones de grado~2, en
+las que una celda vale varias letras, como \textit{the}, \textit{and} o \textit{ing}.
+
+Como no sabemos si la foto está al derecho o al revés, cada palabra se lee con los dos métodos de
+agrupación y en las dos orientaciones, y se elige la lectura más \emph{normal}: la que tiene menos
+celdas que no existen en Braille y menos signos sueltos.
+
+% =====================================================================
+\section{Evaluación de la visión tradicional}
+% =====================================================================
+
+El notebook 04 pasa el sistema completo (YOLO y lectura) por las 141 fotos de validación. Cada
+palabra de la etiqueta se empareja con la caja de YOLO que más se solapa con ella (al menos un
+50\,\%), y cuenta como acertada solo si la lectura coincide con la palabra completa. Antes de
+comparar, las dos se pasan a minúsculas y se les quitan los signos de puntuación de los extremos,
+porque las etiquetas no son coherentes con eso.
+
+Con el YOLO final, la lectura acertaba al principio 145 de las 384 palabras (37,8\,\%). Mirando los
+fallos uno a uno se añadieron tres mejoras: usar los canales de color, separar o juntar puntos mal
+detectados y usar el mismo giro para las palabras con pocos puntos. La figura~\ref{fig:mejoras}
+muestra su efecto. Con todas ellas y con las cajas de YOLO, el sistema acierta \textbf{163 de 384
+palabras (42,4\,\%)} en validación.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{mejoras_clasica.png}
+  \caption{Palabras bien leídas (de 384) antes y después de las mejoras. Aquí se usan las cajas de
+  las etiquetas en vez de las de YOLO, para medir solo la lectura.}
+  \label{fig:mejoras}
+\end{figure}
+
+\subsection{Pruebas que no funcionaron}
+También probamos otras ideas que acabamos descartando porque no mejoraban o incluso empeoraban.
+Ampliar la caja de YOLO antes de recortar, para no cortar celdas, hacía que se colaran puntos de la
+palabra de al lado, y se perdían más palabras de las que se ganaban. Usar recortes más grandes (48
+píxeles en vez de 32) costaba 7 palabras. Añadir los círculos de Hough o el laplaciano de gaussiana
+(LoG) como detectores adicionales encontraba más puntos de verdad, pero también más falsos, y bajaba
+la cifra. Elegir la binarización según lo bien que encaja la rejilla empeoraba mucho, porque el
+ruido también encaja en alguna rejilla. Recortar la palabra girada con su polígono exacto solo
+ganaba 2 palabras, porque la lectura ya endereza la línea. Por último, corregir con un diccionario
+de inglés ganaba muy poco, estropeaba nombres y palabras británicas y, además, dejaba de ser una
+lectura basada solo en la imagen.
+
+\subsection{Limitaciones}
+La figura~\ref{fig:fallos} muestra los casos típicos en los que la lectura falla. Los más
+frecuentes son los puntos diminutos y borrosos, como en una serie de 11 fotos de puntos sobre fondo
+rojo que suman unas 85 palabras de validación. También fallan las chapas y los colgantes metálicos,
+porque la caja contiene el borde de la chapa, letras grabadas o dibujos, y la binarización los
+confunde con puntos; los fondos con textura; y las cajas que contienen varias líneas de Braille. A
+esto se suman las ambigüedades del propio Braille: un solo punto que falta cambia la letra, y
+algunas palabras giradas 180° también forman Braille válido.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{fallos.png}
+  \caption{Palabras mal leídas: puntos borrosos sobre fondo rojo (no se lee nada), un colgante con
+  dibujo y borde (se lee \textit{anda}), una pared con textura y varias líneas (\textit{weqt}) y una
+  chapa en la que se toman las letras grabadas \textit{oud} como puntos (\textit{ca}).}
+  \label{fig:fallos}
+\end{figure}
+
+% =====================================================================
+\part{Redes neuronales}
+% =====================================================================
+
+\section{Enfoque}
+La segunda solución sustituye la lectura con visión tradicional por una \textbf{red neuronal que lee
+directamente el recorte de una palabra}. La usamos de dos formas. Con las cajas de las etiquetas,
+la llamamos \emph{CRNN sola}: no es un sistema real, porque en una foto nueva nadie da esas cajas,
+pero mide lo bien que lee la red si la detección fuera perfecta. Con las cajas de YOLO la llamamos
+\emph{híbrido YOLO + CRNN}: YOLO encuentra las palabras y la red las lee, así que es el sistema
+completo y se puede comparar directamente con el de la Parte~I.
+
+\section{Arquitectura: CRNN}
+Se usa una \textbf{CRNN}~\cite{crnn} (red convolucional y recurrente) entrenada con la pérdida
+\textbf{CTC}~\cite{ctc} (figura~\ref{fig:crnn}). Primero, una red convolucional (CNN) mira el
+recorte de la palabra y lo convierte en una secuencia de 80 trozos, de izquierda a derecha. Después,
+una LSTM bidireccional recorre esa secuencia en los dos sentidos, para que cada trozo tenga en cuenta
+lo que hay a su lado, y en cada trozo la red dice qué letra cree que hay, o que no hay \emph{ninguna}.
+La pérdida CTC permite entrenar solo con el texto de la palabra, sin decirle a la red dónde está cada
+letra; al leer, se juntan las letras repetidas y se quitan los \emph{ninguna}.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.45cm]
+    \node[caja] (in) {Recorte de\\la palabra};
+    \node[caja, right=of in, fill=green!10] (cnn) {CNN};
+    \node[caja, right=of cnn, fill=green!10] (seq) {80 trozos};
+    \node[caja, right=of seq, fill=green!10] (lstm) {LSTM\\bidireccional};
+    \node[caja, right=of lstm, fill=green!10] (ctc) {Lineal\\+ CTC};
+    \node[caja, right=of ctc] (out) {Texto};
+    \draw[flecha] (in) -- (cnn); \draw[flecha] (cnn) -- (seq); \draw[flecha] (seq) -- (lstm);
+    \draw[flecha] (lstm) -- (ctc); \draw[flecha] (ctc) -- (out);
+  \end{tikzpicture}
+  \caption{Arquitectura de la red CRNN.}
+  \label{fig:crnn}
+\end{figure}
+
+Para entrenar se usan aumentos de datos (pequeños giros, cambios de brillo, desenfoque y ruido),
+pero nunca se voltea la imagen, porque en un espejo el Braille cambia de significado.
+
+\section{Desarrollo y mejoras}
+
+La primera versión de la red, entrenada solo con las 2337 palabras del entrenamiento limpio,
+acertaba el 61\,\% de las palabras de entrenamiento pero solo 33 de las 384 de validación
+(8,6\,\%). Como YOLO encontraba todas las palabras, el problema era la red: \textbf{memorizaba} las
+palabras de entrenamiento, pero no sabía leer palabras nuevas. Hay que tener en cuenta que solo la
+mitad de las palabras de validación aparecen en entrenamiento.
+
+A partir de ahí probamos dos mejoras, primero por separado y luego juntas
+(figura~\ref{fig:mejorascrnn}). La primera fue entrenar en minúsculas y sin el signo \#, con la misma
+normalización con la que se evalúa. Por sí sola empeoraba, porque en Braille la mayúscula y el
+número llevan una celda propia que se ve en la foto, y con tan pocos datos la red no aprendía a
+ignorarla. La segunda fue darle más fotos: añadimos las de Kaggle que habíamos quitado por
+repetidas, pero solo las que no se parecen a ninguna foto de validación, en total 1146 fotos y 6427
+palabras más. Para la red, la misma escena con otro color o encuadre sirve como más ejemplos. Al
+combinar las dos, la normalización sí ayuda, porque cada letra deja de repartirse entre mayúscula y
+minúscula, y el híbrido pasó de 33 a 164 palabras.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{mejoras_crnn.png}
+  \caption{Mejoras de la red (sistema YOLO + red): palabras bien leídas en validación, de 384.}
+  \label{fig:mejorascrnn}
+\end{figure}
+
+Después probamos una red más grande, con imágenes más anchas y con más contraste. Los resultados
+variaron mucho de un entrenamiento a otro: en uno acertaba el 98,7\,\% de entrenamiento pero solo
+el 38,8\,\% de validación, un caso claro de sobreajuste, y en otro llegaba a 172 palabras. El modelo
+final, que es el que se usa en la comparación, se ve en la figura~\ref{fig:curvas}: en entrenamiento
+sigue mejorando, pero en validación deja de mejorar a partir de la época 40, más o menos.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\linewidth]{curvas_crnn.png}
+  \caption{Entrenamiento de la red final: porcentaje de palabras bien leídas en validación en cada
+  época. Al principio sube rápido; a partir de la época 40 ya no mejora.}
+  \label{fig:curvas}
+\end{figure}
+
+\section{Resultados de la red}
+El notebook 08 evalúa la red exactamente igual que el 04 evalúa la visión tradicional: mismas fotos,
+mismo emparejamiento con las cajas y misma normalización. Con el modelo final, la CRNN sola, con las
+cajas de las etiquetas, acierta \textbf{161 de 384 palabras (41,9\,\%)}, y el híbrido YOLO + CRNN,
+\textbf{144 de 384 (37,5\,\%)}, mientras que en entrenamiento acierta alrededor del 98\,\%. La red
+pierde 17 palabras al pasar de las cajas de las etiquetas a las de YOLO: es muy sensible al borde de
+la caja, porque las cajas de YOLO son algo distintas de las que vio al entrenar.
+
+% =====================================================================
+\part{Comparación y conclusiones}
+% =====================================================================
+
+\section{Comparación de los dos enfoques}
+
+Los dos sistemas completos usan el mismo YOLO y se evalúan con las mismas 384 palabras de
+validación y la misma métrica, así que la única diferencia es \emph{quién lee}
+(figura~\ref{fig:resultados} y tabla~\ref{tab:comparacion}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{resultados.png}
+  \caption{Resultado final: palabras bien leídas en validación, de 384 (escenas que ningún método
+  ha visto al entrenar).}
+  \label{fig:resultados}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    \textbf{Criterio} & \textbf{YOLO + visión tradicional} & \textbf{YOLO + CRNN} \\
+    \midrule
+    Palabras acertadas en validación & \textbf{163 (42,4\,\%)} & 144 (37,5\,\%) \\
+    Con las cajas de las etiquetas & 167 (43,5\,\%) & 161 (41,9\,\%) \\
+    Palabras acertadas en entrenamiento & 51\,\% & 98\,\% \\
+    Sensibilidad a la caja de YOLO & baja & alta \\
+    Datos de entrenamiento para leer & ninguno & miles de palabras \\
+    Variación entre ejecuciones & ninguna & unas 10--15 palabras \\
+    Tiempo de lectura & lento (64 binarizaciones) & rápido con GPU \\
+    Facilidad para entender los fallos & alta (cada paso se ve) & baja \\
+    \bottomrule
+  \end{tabular}
+  \caption{Comparación de los dos enfoques.}
+  \label{tab:comparacion}
+\end{table}
+
+Los dos métodos, además, se complementan. De las 384 palabras, 92 las aciertan los dos, 71 solo la
+visión tradicional y 52 solo el híbrido. Si en cada palabra se pudiera elegir el método que acierta,
+se llegaría a 215 (56,0\,\%). No se ha implementado ninguna regla para elegir: es solo una cota de
+lo que se podría ganar combinándolos.
+
+Que la visión tradicional compita con la red tiene varias explicaciones. La principal es que la
+visión tradicional ya \emph{sabe} Braille, mientras que la red tiene que aprenderlo: las reglas
+(celda de $2\times3$, separaciones, tabla UEB, contracciones) están escritas en el código, y la red
+las tiene que deducir de ejemplos, de los que tiene pocos. Además hay pocas escenas distintas. La
+red entrena con unas 8700 palabras, pero salen de unas 550 escenas, muchas repetidas con otro color;
+por eso acierta el 98\,\% en entrenamiento, pero falla en las escenas nuevas de validación, con otras
+chapas, fondos y luces, mientras que las reglas de la visión tradicional sirven igual en cualquier
+escena. También influye que la red es muy sensible a la caja: pierde 17 palabras con las cajas de
+YOLO, mientras que la visión tradicional, que busca los puntos dentro de la caja, solo pierde 4. Por
+honestidad hay que añadir que la visión tradicional está algo ajustada a validación, porque sus
+mejoras se eligieron mirando esa cifra, así que su resultado es un poco optimista; la red solo usa
+validación para elegir la mejor época.
+
+\section{Lo que ha salido bien}
+El resultado principal es un sistema completo que funciona: a partir de una foto cualquiera,
+encuentra las palabras en Braille y devuelve el texto, incluidas mayúsculas, números y
+contracciones de grado~2. Además, la visión tradicional, bien usada, compite con una red neuronal.
+Con técnicas de la asignatura (filtros, top-hat, Otsu, contornos y distancias entre puntos) se lee el
+42,4\,\% de las palabras de escenas nuevas, algo más que la red neuronal (37,5\,\%), y sin necesitar
+ningún dato de entrenamiento para la lectura.
+
+Todas las mejoras se han podido medir, porque cada cambio se comprobó con las mismas 384 palabras: la
+lectura tradicional pasó de 145 a 167 palabras, y la red neuronal, de 33 a 164, casi cinco veces más.
+YOLO resolvió el problema que hacía fallar la propuesta inicial, encontrar el Braille en la escena, y
+el YOLO final encuentra prácticamente todas las palabras.
+
+También estamos satisfechos de haber detectado el fallo del conjunto de datos. Descubrimos que muchas
+fotos de validación eran copias de las de entrenamiento y lo corregimos, con 693 fotos únicas
+repartidas por escenas, de modo que las cifras de este informe son honestas. Sabemos además por qué
+falla cada cosa: la visión tradicional permite ver cada paso, el notebook 09 enseña las fotos en las
+que se equivoca cada método y el notebook 10 lo resume con ejemplos. Por último, el proyecto está
+ordenado y es reproducible: todo está en notebooks numerados, el conjunto de datos limpio se recrea
+con un solo \textit{Run All} y cualquiera del grupo obtiene las mismas cifras.
+
+\section{Conclusiones}
+La visión tradicional sola no basta en fotos reales, porque el problema principal es encontrar el
+Braille dentro de la escena. Separar la detección, hecha con YOLO, de la lectura fue la decisión que
+hizo funcionar el sistema.
+
+La lección más importante del trabajo tiene que ver con los datos. El conjunto tenía muchas fotos
+repetidas entre entrenamiento y validación, y eso inflaba todas las métricas (mAP50 de 0,992). Al
+quitar las repetidas y repartir por escenas obtuvimos cifras más bajas, pero reales. Antes de fiarse
+de una métrica, hay que comprobar que la validación no contiene copias del entrenamiento.
+
+Con este conjunto de datos, la lectura con visión tradicional (42,4\,\%) supera ligeramente al
+sistema con red neuronal (37,5\,\%), y además es más estable e interpretable. La red tiene más
+potencial, ya que acierta el 98\,\% de lo que se parece a su entrenamiento, pero le falta variedad de
+escenas, no capacidad: una red más grande memorizaba más, pero no leía mejor.
+
+Como trabajo futuro, lo que más podría mejorar los resultados es generar imágenes sintéticas de
+Braille sobre fondos variados, usar una red preentrenada como base, hacer que la red prediga celdas
+Braille y dejar la traducción a las reglas, y combinar los dos métodos con una regla que elija el más
+fiable en cada palabra.
+
+% =====================================================================
+\begin{thebibliography}{9}
+
+\bibitem{khanam2021}
+S.~Khanam y M.~Usmani.
+\newblock Optical Braille Recognition using Circular Hough Transform.
+\newblock \emph{arXiv preprint arXiv:2107.00993}, 2021.
+
+\bibitem{otsu1979}
+N.~Otsu.
+\newblock A Threshold Selection Method from Gray-Level Histograms.
+\newblock \emph{IEEE Transactions on Systems, Man, and Cybernetics}, 9(1):62--66, 1979.
+
+\bibitem{yolo11}
+G.~Jocher y J.~Qiu.
+\newblock \emph{Ultralytics YOLO11}, 2024.
+\newblock \url{https://github.com/ultralytics/ultralytics}.
+
+\bibitem{crnn}
+B.~Shi, X.~Bai y C.~Yao.
+\newblock An End-to-End Trainable Neural Network for Image-Based Sequence Recognition and Its
+Application to Scene Text Recognition.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence}, 39(11):2298--2304, 2017.
+
+\bibitem{ctc}
+A.~Graves, S.~Fernández, F.~Gomez y J.~Schmidhuber.
+\newblock Connectionist Temporal Classification: Labelling Unsegmented Sequence Data with Recurrent
+Neural Networks.
+\newblock \emph{Proceedings of ICML}, 2006.
+
+\bibitem{dataset}
+changjianli (usuario de Kaggle).
+\newblock \emph{Braille Dataset for Scene Text Recognition}. Kaggle.
+\newblock \url{https://www.kaggle.com/datasets/changjianli/braille-dataset-for-scene-text-recognition}.
+
+\bibitem{opencv}
+G.~Bradski.
+\newblock The OpenCV Library.
+\newblock \emph{Dr. Dobb's Journal of Software Tools}, 2000.
+
+\bibitem{pertusa}
+A.~Pertusa.
+\newblock \emph{Visión por Computador} (apuntes de la asignatura), Universidad de Alicante.
+\newblock \url{https://pertusa.github.io/VisionPorComputador/}.
+
+\end{thebibliography}
+
+\end{document}

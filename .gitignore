@@ -52,3 +52,9 @@ venv/
 !/demo/**
 # las figuras que guarda la demo se regeneran
 /demo/resultados/
+
+# Informe en LaTeX: se sube entero, con sus figuras
+!/informe_braille_latex/**
+
+# Copia del proyecto preparada para entregar (con los PDF): no se sube
+/Entrega_Braille/
